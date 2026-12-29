@@ -29,6 +29,15 @@ class TestFallback(unittest.TestCase):
         self.assertIn("সিম কার্ড",out["answer"]["answer"])
         remote.assert_called_once()
 
+    def test_supported_client_response(self):
+        with patch("demo.fallback._make_client") as create:
+            client=create.return_value
+            client.chat.completions.create.return_value.choices[0].message.content='{"en":["Do you need a sim card?"],"bn":["সিম কার্ড লাগবে?"]}'
+            result=normalize_remote("sim card lagbe?","test")
+            self.assertEqual(result["en"],["Do you need a sim card?"])
+            self.assertEqual(client.chat.completions.create.call_args.kwargs["messages"][1]["content"],"sim card lagbe?")
+            client.close.assert_called_once()
+
     def test_offline_banglish(self):
         out=resolve_question(self.frame,self.model,"B081HR5YX3","bn","ei watch use korte sim card lagbe?",None)
         self.assertEqual(out["status"],"answer")
@@ -44,6 +53,6 @@ class TestFallback(unittest.TestCase):
         remote.assert_not_called()
         out=resolve_question(self.frame,self.model,"B0099XBO5E","en","Does this monitor make coffee?",None,remote)
         self.assertEqual(out["status"],"no_answer")
-        with patch("demo.fallback.urlopen") as client:
+        with patch("demo.fallback._make_client") as client:
             self.assertEqual(normalize_remote("my email is person@example.com","test"),{})
             client.assert_not_called()

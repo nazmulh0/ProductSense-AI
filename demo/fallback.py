@@ -8,13 +8,10 @@ import time
 import threading
 from collections import deque
 import unicodedata
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 from demo.educational import answer_question
 
 LOGGER = logging.getLogger(__name__)
-ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "llama-3.3-70b-versatile"
 # Public-demo cost guard, process-local; offline retrieval still works if capped.
 _call_times = deque()
@@ -37,6 +34,12 @@ BANGLISH = re.compile(r"(?i)\b(?:ase|ache|asey|achhe|lagbe|koto|korte|kora|jay|j
 PRIVATE = re.compile(r"(?i)[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?://|www\.|(?<!\d)(?:\+?\d[\s().-]*){9,15}(?!\d)|\b(?:gsk_|sk-|api[_ -]?key|password|passcode|otp|account number)\b|gsk_[A-Za-z0-9]+|sk-[A-Za-z0-9]+")
 
 
+def _make_client(api_key):
+    # Use the provider's supported SDK, not a custom HTTP transport.
+    from groq import Groq
+    return Groq(api_key=api_key, timeout=8, max_retries=0)
+
+
 def normalize_remote(query, api_key):
     """Send only the user's query (not product records or answers) to Groq."""
     if not api_key or not query or len(query) > 1000 or PRIVATE.search(query) or not _allow_remote():
@@ -57,24 +60,26 @@ def normalize_remote(query, api_key):
         "response_format": {"type": "json_object"},
         "stream": False,
     }
-    request = Request(ENDPOINT, data=json.dumps(payload).encode("utf-8"),
-                      headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                      method="POST")
     try:
-        with urlopen(request, timeout=8) as response:
-            content = json.load(response)["choices"][0]["message"]["content"]
+        client = _make_client(api_key)
+        try:
+            response = client.chat.completions.create(**payload)
+            content = response.choices[0].message.content
+        finally:
+            client.close()
         raw = json.loads(content)
         if not isinstance(raw, dict):
             return {}
         return {lang: [v.strip() for v in raw.get(lang, [])[:2]
                        if isinstance(v, str) and 1 <= len(v.strip()) <= 300 and not PRIVATE.search(v)]
                 for lang in ("en", "bn") if isinstance(raw.get(lang), list)}
-    except HTTPError as exc:
-        # Never log response bodies, headers, queries, or credentials.
-        LOGGER.warning("Query normalization unavailable (HTTP %s).", exc.code)
-        return {}
-    except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, OSError) as exc:
-        LOGGER.warning("Query normalization unavailable (%s).", type(exc).__name__)
+    except Exception as exc:
+        # Never expose exception messages, response bodies, queries, or credentials.
+        status = getattr(exc, "status_code", None)
+        if isinstance(status, int):
+            LOGGER.warning("Query normalization unavailable (HTTP %s).", status)
+        else:
+            LOGGER.warning("Query normalization unavailable (%s).", type(exc).__name__)
         return {}
 
 
