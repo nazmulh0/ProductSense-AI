@@ -7,7 +7,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "app.py",
+SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "RUNBOOK.md", "app.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "productsense").glob("*.py"))],
            "scripts/download_data.py", "tests/test_pipeline.py"]
 
@@ -27,7 +27,7 @@ def build():
             z.writestr(info, (ROOT / name).read_bytes())
     payload = base64.b64encode(buffer.getvalue()).decode()
     bootstrap = f"""# This is the repository's original source snapshot; it contains no dataset or trained weights.
-import base64, io, os, zipfile
+import base64, io, os, subprocess, sys, zipfile
 from pathlib import Path
 workdir = Path('/content/ProductSense-AI') if Path('/content').exists() else Path.cwd() / 'ProductSense-Run'
 workdir.mkdir(parents=True, exist_ok=True)
@@ -35,7 +35,9 @@ source = {payload!r}
 with zipfile.ZipFile(io.BytesIO(base64.b64decode(source))) as archive:
     archive.extractall(workdir)
 os.chdir(workdir)
-print('Working directory:', workdir)"""
+print('Working directory:', workdir)
+def run(*args):
+    subprocess.run([sys.executable, *args], check=True)"""
     cells = [
         md("""# ProductSense AI
 ## Bilingual Electronics Product Question Answering using Classical ML and BERT
@@ -53,9 +55,9 @@ print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'n
 if not torch.cuda.is_available():
     print('For efficient translation and mBERT fine-tuning, enable a GPU runtime.')"""),
         md("## 2. Download official category files\nThe files can be large. The downloader uses direct official HTTPS endpoints, atomic temporary files and skips previously completed downloads. No account key is required."),
-        code("!python scripts/download_data.py"),
+        code("run('scripts/download_data.py')"),
         md("## 3. Preprocessing and leakage-free product split\nThe preparation script removes duplicate question-answer pairs and selects products with at least three distinct questions. Whole ASIN groups are assigned to train, validation or test before translation. The target is approximately 5,000 English Q&A pairs per category, not a guaranteed cleaned count."),
-        code("!python -m productsense.data --target-per-category 5000"),
+        code("run('-m', 'productsense.data', '--target-per-category', '5000')"),
         code("""import pandas as pd
 from productsense.data import assert_no_leakage
 df = pd.read_csv('data/processed/english.csv', keep_default_na=False)
@@ -65,18 +67,18 @@ print('Unique questions:', df.qid.nunique())
 display(df.groupby(['split', 'category']).size().rename('rows').reset_index())
 display(df[['category', 'question', 'answer', 'question_type']].sample(5, random_state=42))"""),
         md("## 4. Prepare bilingual dataset\nNLLB produces a machine-translated Bengali question and answer for each selected English pair. IDs and splits remain unchanged. A resumable JSONL cache is kept locally. Numeric/script checks flag suspicious translations; these rows are excluded from model experiments, but translations that pass still need human review."),
-        code("!python -m productsense.translate --batch-size 16"),
+        code("run('-m', 'productsense.translate', '--batch-size', '16')"),
         code("""df = pd.read_csv('data/processed/bilingual.csv', keep_default_na=False)
 assert_no_leakage(df)
 display(df.groupby(['split', 'lang', 'translation_status']).size().rename('rows').reset_index())
 print('Review data/processed/translation_review.csv before claiming language quality.')"""),
         md("## 5. Exploratory data analysis"),
-        code("""!python -m productsense.reporting
+        code("""run('-m', 'productsense.reporting')
 from IPython.display import Image, display
 display(Image('artifacts/reports/eda.png'))
 display(pd.crosstab(df['lang'], df['question_type']))"""),
         md("## 6. Classical machine learning\nTrain Multinomial Naive Bayes, Logistic Regression and Linear SVM using word/character TF-IDF. Hyperparameters are selected on validation macro-F1, not test performance. The task is question-type classification (yes/no or open-ended), not answer correctness."),
-        code("!python -m productsense.classify"),
+        code("run('-m', 'productsense.classify')"),
         code("""import json
 classical = json.load(open('artifacts/classification/classical_metrics.json'))
 display(pd.DataFrame([{'model': model, 'validation_macro_f1': result['validation_macro_f1'],
@@ -84,20 +86,20 @@ display(pd.DataFrame([{'model': model, 'validation_macro_f1': result['validation
                       'test_macro_f1': result['test']['overall']['macro_f1']}
                      for model, result in classical['models'].items()]))"""),
         md("## 7. Direct multilingual BERT fine-tuning\nFine-tune bert-base-multilingual-cased for the same task using AdamW and cross-entropy. Reload the best validation checkpoint before evaluating the test set. This is a real training stage, not a pre-trained similarity API."),
-        code("!python -m productsense.train_bert --epochs 3 --batch-size 16"),
+        code("run('-m', 'productsense.train_bert', '--epochs', '3', '--batch-size', '16')"),
         code("""bert = json.load(open('artifacts/bert/bert_metrics.json'))
 display(pd.DataFrame(bert['history']))
 print('mBERT test macro-F1:', bert['test']['overall']['macro_f1'])"""),
         md("## 8. Question answering / answer retrieval\nCompare TF-IDF cosine, BM25, multilingual E5 and BM25+E5 rank fusion. Each query sees candidate **answer text only**, within the selected ASIN and language. The original question ID defines weak retrieval ground truth, not exhaustive human relevance labels."),
-        code("!python -m productsense.retrieval --max-queries-per-language 1000"),
+        code("run('-m', 'productsense.retrieval', '--max-queries-per-language', '1000')"),
         code("""ranking = json.load(open('artifacts/retrieval/retrieval_metrics.json'))
 display(pd.DataFrame([{'method': model, **result['overall']} for model, result in ranking['test'].items()]))
 display(pd.DataFrame([{'model': model, 'language': lang, **metrics}
                       for model, result in ranking['test'].items()
                       for lang, metrics in result['by_language'].items()]))"""),
         md("## 9. Evaluation plots and regression tests"),
-        code("""!python -m productsense.reporting
-!python -m unittest discover -s tests -v
+        code("""run('-m', 'productsense.reporting')
+run('-m', 'unittest', 'discover', '-s', 'tests', '-v')
 display(Image('artifacts/reports/classification_comparison.png'))
 display(Image('artifacts/reports/retrieval_comparison.png'))"""),
         md("## 10. Private checkpoint export\nOptional: run this cell only if you want to download your own experiment outputs. Never commit the downloaded artifacts or datasets to a public repository. The archive may be large. Extract it into your local ProductSense-AI project and run streamlit run app.py."),
