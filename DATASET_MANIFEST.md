@@ -26,7 +26,7 @@ Private CSV SHA-256: `bb79847c6827a58099d70ec0d255569cf2e4d61f3e28856da60910da22
 
 ## Reproduce
 
-Run the download, preparation and translation steps in [RUNBOOK.md](RUNBOOK.md). Model versions, devices and dependencies may affect the exact translated text. See [DATA_SOURCES.md](DATA_SOURCES.md) for upstream terms and citation. The original and translated customer text is kept private because the registry and data README describe different license conditions.
+Run the download, preparation and translation steps in [RUNBOOK.md](RUNBOOK.md). Model versions, devices and dependencies may affect the exact translated text. See [DATA_SOURCES.md](DATA_SOURCES.md) for upstream terms and citation. The full original and translated customer file remains private because the registry and dataset README describe different conditions and some records include contact details. The public interface provides a limited, reviewed educational excerpt with [attribution and notices](demo/DATA_NOTICE.md); the full file can be loaded locally.
 
 ## Post-run bilingual quality audit
 

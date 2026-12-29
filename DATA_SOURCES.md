@@ -11,15 +11,14 @@
 The paper's raw extraction includes 170,529 monitor and 166,400 smartwatch questions.
 These are published raw counts, not our verified cleaned counts. The registry
 lists CDLA-Permissive-1.0, while the included README describes classroom-copy
-conditions and third-party rights. Do not publish raw data, translated copies
-or model checkpoints until the applicable terms are confirmed. Keep the citation.
+conditions and third-party rights. The registry grants use/publication under CDLA conditions; the upstream README specifically discusses personal/classroom use and third-party rights. For this non-commercial academic project, only a small reviewed educational excerpt is supplied (with retained notice, changes and citation); full customer data and neural checkpoints remain private. See [educational excerpt notice](demo/DATA_NOTICE.md).
 
 ## Bilingual augmentation
 
 NLLB-200 distilled 600M (https://huggingface.co/facebook/nllb-200-distilled-600M):
 CC-BY-NC-4.0, research use only. Generated Bengali is translated text, not native
 customer queries. Review a representative held-out sample and preserve technical
-values, product names and model IDs. Publish code without restricted data.
+values, product names and model IDs. The selected bilingual educational excerpt identifies the translation and includes non-commercial attribution.
 
 ## Optional secondary benchmark
 

@@ -1,6 +1,6 @@
 # Streamlit Community Cloud deployment
 
-The public deployment uses the original fictional catalogue rather than private Amazon-PQA text or research weights. Results shown in the Research tab are verified aggregate measurements from the separate Colab experiment.
+The public deployment is a research-first dashboard with actual aggregate Colab measurements and dataset statistics. The Q&A tab uses a small, reviewed real Amazon-PQA educational excerpt (12 products, 68 bilingual rows) and the trained character-level TF-IDF model. Full customer data and neural weights remain private. See [data notice](../demo/DATA_NOTICE.md).
 
 | Setting | Value |
 |---|---|
@@ -15,8 +15,8 @@ The public deployment uses the original fictional catalogue rather than private 
 1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with the GitHub account that administers the repository.
 2. Choose **Create app**, select the GitHub repository and enter the configuration above.
 3. Select Python 3.12 under Advanced settings, if needed, and deploy.
-4. Verify the public app responds to both English and Bengali questions, and that the Research tab distinguishes actual benchmark metrics from demo inference.
+4. Verify the Research overview and Dataset analysis tabs, then test English and Bengali questions in Try Q&A. The Q&A matches source questions; the original answer-only retrieval metric is not a Q&A accuracy claim.
 
 Official documentation: [Deploy an app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) and [Dependencies](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies).
 
-For the full private research app, use the workflow in [RUNBOOK.md](../RUNBOOK.md). Do not add protected dataset files or private weights to the public Streamlit repository. The public app is deliberately CPU-only and requires no runtime model downloads.
+For the full private research app, use the workflow in [RUNBOOK.md](../RUNBOOK.md). Do not add full customer records or private neural weights to the public Git repository. Run `PRODUCTSENSE_DATA_PATH=data/processed/bilingual.csv streamlit run demo/app.py` to use your full prepared data locally with the simpler UI. The public Q&A tab also offers a session-only CSV upload (data sent to the Streamlit server, not published to Git). The public app is CPU-only and requires no runtime model downloads.

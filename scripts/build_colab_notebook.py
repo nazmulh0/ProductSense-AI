@@ -8,7 +8,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "DATASET_MANIFEST.md", "EXPERIMENT_RESULTS.md", "RUNBOOK.md", "app.py",
-           "demo/__init__.py", "demo/catalog.py", "demo/app.py", "demo/research_metrics.json", "demo/requirements.txt",
+           "demo/__init__.py", "demo/catalog.py", "demo/app.py", "demo/educational.py", "demo/educational_manifest.json", "demo/research_metrics.json", "demo/requirements.txt", "demo/DATA_NOTICE.md",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "productsense").glob("*.py"))],
            "scripts/download_data.py", "scripts/audit_bilingual.py", "scripts/assemble_archive.py", "scripts/import_colab_parts.py", "scripts/test_local_demo.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "tests").glob("test_*.py"))]]
@@ -50,7 +50,7 @@ def run(*args):
 
 This notebook is designed for Google Colab. Select **Runtime → Change runtime type → T4 GPU** before running the translation and BERT cells. It is not pre-executed: outputs and metrics are produced only when you run it with real Amazon-PQA data.
 
-We use Amazon-PQA (Rozen et al., NAACL 2021) monitors and smartwatches, not fabricated Q&A. Data, derived translations, checkpoints and evaluation results must remain private until licensing is clarified. NLLB is non-commercial research-only. The original dataset's question-type labels are automatically derived and translation is not native Bengali customer data."""),
+We use Amazon-PQA (Rozen et al., NAACL 2021) monitors and smartwatches, not fabricated Q&A. Keep full customer data and model checkpoints private; the public project includes aggregate results and a small separately reviewed educational excerpt. NLLB is non-commercial research-only. The original dataset's question-type labels are automatically derived and translation is not native Bengali customer data."""),
         md("## 1. Initialize isolated code and install dependencies"),
         code(bootstrap),
         code("%pip install -q -r requirements.txt"),

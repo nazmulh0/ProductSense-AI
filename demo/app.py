@@ -1,4 +1,4 @@
-"""Streamlit Community Cloud entrypoint — public sample data only."""
+"""Research-first Streamlit interface for ProductSense AI."""
 from pathlib import Path
 import json
 import sys
@@ -10,217 +10,188 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-
-from demo.catalog import build_demo
-
+from demo.educational import CATALOG, MANIFEST, answer_question, default_catalog, load_transformer, read_catalog
 
 st.set_page_config(page_title="ProductSense AI", page_icon="🔎", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""
 <style>
-:root {
-  --ink: #173148; --muted: #526b7e; --accent: #087e86;
-  --line: #dce6ee; --surface: #ffffff; --canvas: #f1f6fa;
-}
-.stApp {background: var(--canvas);}
-.block-container {max-width: 1230px; padding: 1.65rem 2.3rem 3rem;}
-header[data-testid="stHeader"] {background: transparent;}
-h1,h2,h3,h4 {letter-spacing: -.025em; color: var(--ink);}
-h3 {font-weight: 700;}
-.ps-hero {
-  border-radius: 22px; padding: 1.35rem 1.75rem 1.3rem;
-  background: radial-gradient(ellipse at 96% 0%, #24737a 0%, transparent 52%), #173148;
-  color: #fff; box-shadow: 0 10px 22px #17314816;
-}
-.ps-hero h1 {font-size: clamp(1.9rem, 4.5vw, 2.65rem); margin: 0; padding: 0; color: white; font-weight: 760; letter-spacing: -.055em; line-height: 1.1;}
-.ps-hero p {margin: .55rem 0 0; color: #d9edf1; font-size: 1.01rem; max-width: 48rem;}
-.ps-hero .ps-mode {display: inline-block; margin-top: .6rem; color: #d8edf0; font-size: .84rem; border: 1px solid #ffffff35; padding: .35rem .7rem; border-radius: 8px; background: #ffffff0e;}
-[data-testid="stTabs"] [role="tablist"] {gap: .6rem; padding-top: .18rem; border-bottom: 1px solid var(--line);}
-[data-testid="stTabs"] [role="tab"] {font-size: 1rem; font-weight: 650; padding: .65rem .45rem;}
-.st-key-product_controls, .st-key-question_panel, .st-key-answer_panel, .st-key-research_overview {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  box-shadow: 0 5px 20px #1731480a; padding: 1rem 1.15rem;
-}
-.st-key-product_controls h3, .st-key-question_panel h3, .st-key-answer_panel h3 {font-size: 1.25rem; padding: .15rem 0; }
-.st-key-answer_panel {min-height: 230px;}
+:root {--ink:#173148;--muted:#526b7e;--line:#dce6ee;--canvas:#f1f6fa;}
+.stApp {background:var(--canvas);}
+.block-container {max-width:1200px;padding:1.6rem 2rem 2rem;}
+header[data-testid="stHeader"] {background:transparent;}
+h1,h2,h3,h4 {letter-spacing:-.025em;color:var(--ink);}
+.ps-hero {border-radius:20px;padding:1.35rem 1.65rem;background:radial-gradient(ellipse at 98% 0%,#24737a 0%,transparent 58%),#173148;box-shadow:0 9px 20px #17314817;}
+.ps-hero h1 {font-size:clamp(1.8rem,4vw,2.45rem);margin:0;padding:0;color:white;font-weight:760;letter-spacing:-.045em;}
+.ps-hero p {margin:.45rem 0 0;color:#e0eef0;font-size:.95rem;}
+[data-testid="stTabs"] [role="tablist"] {gap:.65rem;border-bottom:1px solid var(--line);}
+[data-testid="stTabs"] [role="tab"] {font-size:1rem;font-weight:650;padding:.65rem .35rem;}
+.st-key-overview_metrics,.st-key-classification_card,.st-key-retrieval_card,.st-key-dataset_card,.st-key-qa_card {background:white;border:1px solid var(--line);border-radius:16px;padding:1rem 1.15rem;box-shadow:0 5px 18px #1731480a;}
+[data-testid="stMetricValue"] {font-weight:700;font-variant-numeric:tabular-nums;color:#173148;}
+[data-testid="stMetricLabel"] {color:#526b7e;}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {color:#526b7e !important;opacity:1 !important;}
 div[data-testid="stSelectbox"] [data-baseweb="select"] > div,
 div[data-testid="stSelectbox"] .react-aria-ComboBox > div:has([role="combobox"]),
-div[data-testid="stTextArea"] textarea {border-radius: 12px; background-color: #f5f8fa; border: 1px solid #d1dfe8; color: var(--ink);}
-div[data-testid="stTextArea"] textarea {padding: .85rem; line-height: 1.6;}
-.stButton button, .stDownloadButton button, .stLinkButton a {
-  min-height: 43px; border-radius: 11px; font-weight: 650;
-  transition: transform 130ms ease, box-shadow 130ms ease, background 130ms ease;
-  border: 1px solid #c6d6e1; color: var(--ink);
-  background: linear-gradient(180deg,#fff 0%,#eaf1f5 100%);
-  box-shadow: 0 3px 0 #b9cbd6, 0 5px 13px #1731480b, inset 0 1px 0 #fff;
-}
-.stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] {
-  background: linear-gradient(180deg,#159e9e 0%,#08747e 100%);
-  border: 1px solid #09666f; color: #fff;
-  box-shadow: 0 4px 0 #07525e, 0 8px 17px #086c7e22, inset 0 1px 0 #ffffff43;
-}
-.stButton button:hover, .stDownloadButton button:hover, .stLinkButton a:hover {transform: translateY(-1px); border-color: #76a9b1;}
-.stButton button:active, .stDownloadButton button:active, .stLinkButton a:active {transform: translateY(3px); box-shadow: 0 1px 0 #9bb5c1;}
-.stButton button:focus-visible, .stDownloadButton button:focus-visible, .stLinkButton a:focus-visible {outline: 3px solid #66c5cf; outline-offset: 3px;}
-.ps-answer-label {font-size: .83rem; color: #087e86; font-weight: 720; margin: 0 0 .65rem;}
-.ps-initial {color: #526b7e; line-height: 1.65; margin: .3rem 0 .65rem;}
-.ps-answerbox {border-left: 4px solid #159e9e; background: #eaf7f6; border-radius: 10px; padding: 1rem 1.1rem; margin: .6rem 0;}
-.ps-answerbox strong {font-size: 1.22rem; color: #173148; line-height: 1.6;}
-[data-testid="stMetricValue"] {font-variant-numeric: tabular-nums; color: #173148; font-weight: 690;}
-[data-testid="stMetricLabel"] {color: #526b7e;}
-[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: #526b7e;}
-@media(max-width: 680px) {
- .block-container {padding: 1rem .9rem 2rem;}
- .ps-hero {padding: 1.35rem; border-radius: 16px;}
- [data-testid="stTabs"] [role="tab"] {font-size: .88rem; padding: .65rem .25rem;}
-}
-@media(prefers-reduced-motion: reduce) {
- .stButton button, .stDownloadButton button, .stLinkButton a {transition: none;}
-}
+div[data-testid="stTextArea"] textarea {border-radius:10px;background:#f5f8fa;border:1px solid #d1dfe8;color:#173148;}
+.stButton button,.stLinkButton a {min-height:42px;border:1px solid #c6d6e1;border-radius:11px;color:#173148;font-weight:650;background:linear-gradient(180deg,#fff,#eaf1f5);box-shadow:0 3px 0 #b9cbd6,0 5px 13px #1731480b,inset 0 1px 0 #fff;transition:transform 130ms ease,box-shadow 130ms ease;}
+.stButton button[data-testid="stBaseButton-primary"],.stButton button[kind="primary"] {background:linear-gradient(180deg,#159e9e,#08747e);border:1px solid #09666f;color:#fff;box-shadow:0 4px 0 #07525e,0 8px 17px #086c7e22,inset 0 1px 0 #ffffff43;}
+.stButton button:hover,.stLinkButton a:hover {transform:translateY(-1px);}
+.stButton button:active,.stLinkButton a:active {transform:translateY(3px);box-shadow:0 1px 0 #9bb5c1;}
+.stButton button:focus-visible,.stLinkButton a:focus-visible {outline:3px solid #66c5cf;outline-offset:3px;}
+.ps-answer {border-left:4px solid #159e9e;background:#eaf7f6;border-radius:10px;padding:1rem 1.1rem;font-size:1.1rem;line-height:1.6;}
+@media(max-width:680px){.block-container{padding:1rem .8rem 2rem}.ps-hero{padding:1.1rem}[data-testid="stTabs"] [role="tab"]{font-size:.85rem;padding:.6rem .2rem}}
+@media(prefers-reduced-motion:reduce){.stButton button,.stLinkButton a{transition:none}}
 </style>
+<section class="ps-hero"><h1>ProductSense AI</h1><p>Bilingual e-commerce question answering · Machine learning research · English & বাংলা</p></section>
 """, unsafe_allow_html=True)
 
+experiment = json.loads((ROOT / "demo/research_metrics.json").read_text())
+manifest = json.loads(MANIFEST.read_text())
+cl = pd.DataFrame(experiment["classification"]).set_index("model")
+rt = pd.DataFrame(experiment["retrieval"]).set_index("method")
 
-@st.cache_resource
-def load_demo():
-    return build_demo()
+def model_chart(frame, key, metric, title):
+    data = frame[[metric]].mul(100).reset_index().rename(columns={metric:"Score"})
+    data["Best"] = data.Score.eq(data.Score.max())
+    bars = alt.Chart(data).mark_bar(cornerRadiusEnd=4, size=22).encode(
+        x=alt.X("Score:Q", scale=alt.Scale(domain=[0,100]), title=title, axis=alt.Axis(tickCount=5)),
+        y=alt.Y(f"{key}:N", sort="-x", title=None, axis=alt.Axis(labelLimit=155)),
+        color=alt.condition("datum.Best",alt.value("#087e86"),alt.value("#a8bdcb")),
+        tooltip=[alt.Tooltip(f"{key}:N",title="Model"),alt.Tooltip("Score:Q",format=".2f",title=title)])
+    labels = bars.mark_text(align="right",dx=-6,fontWeight="bold",fontSize=11).encode(color=alt.value("white"),text=alt.Text("Score:Q",format=".1f"))
+    # Retrieval scores are sufficiently large to hold a short label inside each bar.
+    return (bars+labels).properties(height=152).configure(background="white").configure_view(stroke=None).configure_axis(gridColor="#e3ebf1",labelColor="#526b7e",titleColor="#526b7e",labelFontSize=11)
 
+def distribution_chart(values, x_title, label_order):
+    table = pd.DataFrame(values).rename(columns={"en":"English","bn":"Bengali"}).rename_axis(x_title).reset_index()
+    table = table.melt(id_vars=x_title,var_name="Language",value_name="Rows")
+    table[x_title] = table[x_title].str.replace("_"," ").str.title()
+    return (alt.Chart(table).mark_bar(cornerRadiusEnd=4).encode(
+        x=alt.X(f"{x_title}:N",sort=label_order,title=None),
+        y=alt.Y("Rows:Q",title="Rows",stack=None),
+        xOffset="Language:N",
+        color=alt.Color("Language:N",scale=alt.Scale(domain=["English","Bengali"],range=["#087e86","#91acbc"]),legend=alt.Legend(orient="top",title=None)),
+        tooltip=[x_title+":N","Language:N",alt.Tooltip("Rows:Q",format=",")])
+        .properties(height=190).configure(background="white").configure_view(stroke=None).configure_axis(gridColor="#e3ebf1",labelColor="#526b7e",titleColor="#526b7e"))
 
-def comparison_chart(frame, label, metrics, colors):
-    """Grouped, unstacked percentages with the same visible 0–100 axis."""
-    long = frame[metrics].mul(100).reset_index().melt(id_vars=label, var_name="Metric", value_name="Score")
-    long["Metric"] = long["Metric"].replace({"macro_f1": "Macro-F1", "accuracy": "Accuracy",
-                                            "hit_at_1": "Hit@1", "recall_at_5": "Recall@5", "mrr": "MRR"})
-    domain = [dict(macro_f1="Macro-F1", accuracy="Accuracy", hit_at_1="Hit@1", recall_at_5="Recall@5", mrr="MRR")[m] for m in metrics]
-    return (alt.Chart(long).mark_bar(cornerRadiusEnd=4)
-            .encode(x=alt.X("Score:Q", title="Score (%)", scale=alt.Scale(domain=[0, 100])),
-                    y=alt.Y(f"{label}:N", title=None, sort=frame.index.tolist(), axis=alt.Axis(labelLimit=210)),
-                    yOffset=alt.YOffset("Metric:N", sort=domain),
-                    color=alt.Color("Metric:N", scale=alt.Scale(domain=domain, range=colors),
-                                    legend=alt.Legend(title=None, orient="top")),
-                    tooltip=[alt.Tooltip(f"{label}:N", title="Model"), "Metric:N", alt.Tooltip("Score:Q", format=".2f", title="Score (%)")])
-            .properties(height=215)
-            .configure_view(stroke=None)
-            .configure_axis(gridColor="#dce6ee", labelColor="#526b7e", titleColor="#526b7e", labelFontSize=11)
-            .configure_legend(labelColor="#173148", labelFontSize=11))
+overview, dataset, qa, method = st.tabs(["Research overview","Dataset analysis","Try Q&A","Methodology"])
+with overview:
+    st.subheader("Experiment results")
+    st.caption("Measured on held-out products in Google Colab · 2,613 classification examples · 2,000 retrieval queries")
+    with st.container(border=True,key="overview_metrics"):
+        a,b,c,d = st.columns(4)
+        a.metric("Prepared bilingual rows",f"{experiment['dataset_rows']:,}")
+        b.metric("Real product groups",f"{experiment['products']:,}")
+        c.metric("mBERT accuracy",f"{cl.loc['Multilingual BERT','accuracy']:.2%}")
+        d.metric("E5 Recall@5",f"{rt.loc['Multilingual E5','recall_at_5']:.2%}")
+    x,y = st.columns(2,gap="medium")
+    with x:
+        with st.container(border=True,key="classification_card"):
+            st.markdown("#### Question classification")
+            st.caption("Macro-F1 · higher is better")
+            st.altair_chart(model_chart(cl,"model","macro_f1","Macro-F1 (%)"),width="stretch",theme=None)
+            st.caption(f"Best: Multilingual BERT · {cl.loc['Multilingual BERT','macro_f1']:.2%} Macro-F1")
+    with y:
+        with st.container(border=True,key="retrieval_card"):
+            st.markdown("#### Answer retrieval")
+            st.caption("Recall@5 · higher is better")
+            st.altair_chart(model_chart(rt,"method","recall_at_5","Recall@5 (%)"),width="stretch",theme=None)
+            st.caption(f"Best: Multilingual E5 · {rt.loc['Multilingual E5','recall_at_5']:.2%} Recall@5")
+    st.markdown("#### Language performance")
+    en,bn = st.columns(2)
+    en.metric("English-side mBERT Macro-F1",f"{cl.loc['Multilingual BERT','en_macro_f1']:.2%}")
+    bn.metric("Bengali mBERT Macro-F1",f"{cl.loc['Multilingual BERT','bn_macro_f1']:.2%}")
+    with st.expander("Full model comparison"):
+        st.dataframe(cl.mul(100).round(2).rename(columns={"accuracy":"Accuracy (%)","macro_f1":"Macro-F1 (%)","en_macro_f1":"English-side F1 (%)","bn_macro_f1":"Bengali F1 (%)"}),width="stretch")
+        st.dataframe(rt.mul(100).round(2).rename(columns={"hit_at_1":"Hit@1 (%)","recall_at_5":"Recall@5 (%)","mrr":"MRR (%)"}),width="stretch")
+    st.caption("Classification accuracy is question-type prediction, not QA accuracy. Retrieval uses weak relevance labels; results are from the original full research run.")
+    st.link_button("Full experiment report","https://github.com/nazmulh0/ProductSense-AI/blob/main/EXPERIMENT_RESULTS.md")
 
+with dataset:
+    st.subheader("Amazon-PQA bilingual dataset")
+    st.caption("Real historical product questions and answers; Bengali side generated with NLLB-200. Counts describe the full research file, not the smaller public example collection.")
+    a,b,c=st.columns(3)
+    a.metric("English-side rows",f"{sum(manifest['split_distribution']['en'].values()):,}")
+    b.metric("Bengali rows",f"{sum(manifest['split_distribution']['bn'].values()):,}")
+    c.metric("Products",f"{manifest['source_products']:,}")
+    with st.container(border=True,key="dataset_card"):
+        l,r=st.columns(2)
+        with l:
+            st.markdown("#### Product categories")
+            st.altair_chart(distribution_chart(manifest["category_distribution"],"Category",["Monitors","Smartwatches"]),width="stretch",theme=None)
+        with r:
+            st.markdown("#### Data split")
+            st.altair_chart(distribution_chart(manifest["split_distribution"],"Split",["Train","Validation","Test"]),width="stretch",theme=None)
+        st.markdown("#### Translation quality")
+        st.write("516 Bengali rows flagged and excluded from model experiments; another 188 candidates flagged in the later audit. Translation is machine-generated, not human-verified.")
+    st.link_button("Dataset preparation & audit","https://github.com/nazmulh0/ProductSense-AI/blob/main/DATASET_MANIFEST.md")
 
-frame, retriever, classifier = load_demo()
-experiment = json.loads((ROOT / "demo/research_metrics.json").read_text(encoding="utf-8"))
-st.markdown("""
-<section class="ps-hero">
-  <h1>ProductSense AI</h1>
-  <p>Product questions, answered in your language. Explore electronics with bilingual, evidence-based search.</p>
-  <span class="ps-mode">Public demo · Fictional products · English &amp; বাংলা</span>
-</section>
-""", unsafe_allow_html=True)
-qa_tab, research_tab, about_tab = st.tabs(["Ask a question", "Research results", "Methodology"])
+@st.cache_resource(show_spinner=False)
+def transformer():
+    return load_transformer()
 
-with qa_tab:
-    with st.container(border=True, key="product_controls"):
-        st.subheader("Choose a product")
-        cols = st.columns([1, 1.55, 1], gap="medium")
-        with cols[0]:
-            category = st.selectbox("Category", ["monitors", "smartwatches"], format_func=str.title)
-        products = frame[frame.category.eq(category)][["asin", "item_name"]].drop_duplicates()
-        names = dict(zip(products.asin, products.item_name))
-        with cols[1]:
-            product = st.selectbox("Product", list(names), format_func=names.get, key=f"product_{category}")
-        with cols[2]:
-            language = st.selectbox("Answer language", ["English", "বাংলা"])
-        lang = "bn" if language == "বাংলা" else "en"
-        with st.expander("Advanced retrieval settings"):
-            method = st.radio("Retrieval model", ["tfidf", "bm25"], format_func=lambda x: {"tfidf": "TF-IDF / cosine", "bm25": "BM25"}[x], horizontal=True)
-            cutoff = st.slider("Minimum lexical similarity", 0.15, 0.70, 0.25, 0.05)
-            st.caption("Similarity is a retrieval score, not a correctness probability.")
-    selected = frame[(frame.asin == product) & (frame.lang == lang)].reset_index(drop=True)
-    key = f"question_{product}_{lang}"
-    example_key = f"example_{product}_{lang}"
-    if key not in st.session_state:
-        st.session_state[key] = selected.question.iloc[0]
-
-    def use_example():
-        if st.session_state[example_key]:
-            st.session_state[key] = st.session_state[example_key]
-
-    def clear_question():
-        st.session_state[key] = ""
-        st.session_state[example_key] = None
-        st.session_state["last_search"] = None
-
-    left, right = st.columns([1, 1.04], gap="medium")
-    with left:
-        with st.container(border=True, key="question_panel"):
-            st.subheader("Your question" if lang == "en" else "তোমার প্রশ্ন")
-            st.caption(f"{names[product]} · {product}")
-            st.selectbox("Example questions", selected.question.tolist(), index=None,
-                         placeholder="Choose a common question…", key=example_key, on_change=use_example)
-            q = st.text_area("তোমার প্রশ্ন" if lang == "bn" else "Your question", key=key,
-                             label_visibility="collapsed", height=105, max_chars=500,
-                             placeholder="পণ্য সম্পর্কে প্রশ্ন লিখুন…" if lang == "bn" else "Ask about a specification…")
-            cta, clear = st.columns([2.3, 1], gap="medium")
-            with cta:
-                submitted = st.button("Find answer", type="primary", use_container_width=True)
-            with clear:
-                st.button("Clear", on_click=clear_question, use_container_width=True)
-            if submitted:
-                st.session_state["last_search"] = (product, lang, method, cutoff, q.strip())
-            st.caption("Example questions fill the text box automatically. Search is limited to this product.")
-    with right:
-        with st.container(border=True, key="answer_panel"):
-            st.subheader("Answer & evidence" if lang == "en" else "উত্তর ও প্রমাণ")
-            last_search = st.session_state.get("last_search")
-            if last_search != (product, lang, method, cutoff, q.strip()):
-                st.markdown('<p class="ps-initial">Choose an example or ask a question. The most relevant answer from the selected product will appear here.</p>', unsafe_allow_html=True)
-                st.caption("No external LLM calls · product-specific retrieval")
-            elif not q.strip():
-                st.warning("একটি প্রশ্ন লিখুন।" if lang == "bn" else "Enter a question to continue.")
-            else:
-                kind = classifier.predict([q])[0]
-                st.caption(f"Demo question classifier: {'Yes / no' if kind == 'yes_no' else 'Open-ended'}")
-                response = retriever.search(product, lang, q, method, top_k=1, lexical_threshold=cutoff)
-                if response["status"] != "possible_answer":
-                    st.warning("এই পণ্যের জন্য যথেষ্ট প্রাসঙ্গিক তথ্য নেই।" if lang == "bn" else "No sufficiently relevant evidence for this product. Try a specification listed in the example questions.")
+with qa:
+    st.subheader("Try a product question")
+    st.caption("Educational example using actual historical Amazon-PQA customer answers.")
+    path=default_catalog()
+    uploaded=st.session_state.get("research_upload")
+    try:
+        if uploaded is not None:
+            uploaded.seek(0)
+        frame=read_catalog(uploaded if uploaded is not None else path)
+        mode="Uploaded research data" if uploaded is not None else ("Real educational excerpt" if path==CATALOG else "Local research data")
+    except (ValueError, OSError, pd.errors.ParserError) as exc:
+        st.warning(f"Unable to load dataset: {exc}")
+        frame=read_catalog(CATALOG)
+        mode="Real educational excerpt"
+    st.caption(f"{mode} · {frame.asin.nunique():,} products · {len(frame):,} usable Q&A rows")
+    with st.container(border=True,key="qa_card"):
+        # Two choices, one input and one action. Product titles are searchable.
+        p,l=st.columns([3,1],gap="medium")
+        with l:
+            language=st.selectbox("Language",["English","বাংলা"])
+        lang="bn" if language=="বাংলা" else "en"
+        subset=frame[frame.lang.eq(lang)]
+        if subset.empty:
+            st.info("No rows are available for this language.")
+        else:
+            products=subset[["asin","item_name"]].drop_duplicates("asin").sort_values("item_name")
+            names=dict(zip(products.asin,products.item_name))
+            with p:
+                asin=st.selectbox("Product",list(names),format_func=lambda key: names[key][:120])
+            candidates=subset[subset.asin.eq(asin)]
+            example=candidates.question.iloc[0]
+            q=st.text_area("Question" if lang=="en" else "প্রশ্ন",value=example,height=100,max_chars=1000,key=f"q_{asin}_{lang}",
+                          placeholder="Ask a question about this product")
+            if st.button("Find answer",type="primary",width="stretch"):
+                if not q.strip():
+                    st.warning("Enter a question." if lang=="en" else "একটি প্রশ্ন লিখুন।")
                 else:
-                    hit = response["results"][0]
-                    st.markdown('<p class="ps-answer-label">Retrieved answer · sample catalogue</p>', unsafe_allow_html=True)
-                    st.markdown(f'<div class="ps-answerbox"><strong>{escape(hit["answer"])}</strong></div>', unsafe_allow_html=True)
-                    st.caption(f"{hit['source_question_id']} | {'Cosine' if method == 'tfidf' else 'BM25'} score: {hit['ranking_score']:.3f}")
-                    counterpart = frame[(frame.pair_id == hit["pair_id"]) & (frame.lang != lang)].iloc[0]
-                    with st.expander("English counterpart" if lang == "bn" else "বাংলা উত্তর"):
-                        st.write(counterpart.answer)
-                    st.download_button("Save answer", data=f"Product: {names[product]}\nQuestion: {q}\nAnswer: {hit['answer']}\nEvidence ID: {hit['source_question_id']}\nFictional public demo catalogue.\n", file_name="productsense-answer.txt", mime="text/plain")
-                    st.caption("Fictional demonstration product, not a manufacturer specification.")
+                    answer=answer_question(frame,transformer(),asin,lang,q)
+                    if not answer:
+                        st.warning("No sufficiently relevant answer found." if lang=="en" else "পর্যাপ্ত প্রাসঙ্গিক উত্তর পাওয়া যায়নি।")
+                    else:
+                        st.markdown("#### Answer" if lang=="en" else "#### উত্তর")
+                        st.markdown(f'<div class="ps-answer">{escape(answer["answer"])}</div>',unsafe_allow_html=True)
+                        with st.expander("Source details"):
+                            st.write(answer["question"])
+                            st.caption(f"ASIN: {answer['asin']} · Pair: {answer['pair_id']} · Question cosine score: {answer['score']:.3f}")
+                            if lang=="bn":
+                                original=frame[frame.pair_id.eq(answer["pair_id"]) & frame.lang.eq("en")]
+                                if not original.empty:
+                                    st.write("English source:",original.answer.iloc[0])
+                        st.caption("Historical customer response, not a manufacturer guarantee." if lang=="en" else "ঐতিহাসিক গ্রাহকের উত্তর; বাংলা মেশিন অনুবাদ।")
+    with st.expander("Use your full prepared research dataset"):
+        st.caption("Optional: upload your own bilingual.csv to this session. It is sent to the Streamlit server, not published to GitHub. For data that must stay on your Mac, run the local version instead.")
+        st.file_uploader("Prepared bilingual CSV",type=["csv"],accept_multiple_files=False,key="research_upload")
+    st.caption("Demo matches questions with the trained research TF-IDF transformer. The research retrieval benchmark ranks answer text only; the live example does not run mBERT or E5.")
 
-with research_tab:
-    st.subheader("Completed Colab experiment")
-    st.caption("Verified metrics from the separate Amazon-PQA research run. They do not evaluate this public demo.")
-    cl = pd.DataFrame(experiment["classification"]).set_index("model")
-    rt = pd.DataFrame(experiment["retrieval"]).set_index("method")
-    with st.container(border=True, key="research_overview"):
-        a, b, c = st.columns(3)
-        a.metric("Prepared bilingual rows", f"{experiment['dataset_rows']:,}")
-        b.metric("mBERT question-type macro-F1", f"{cl.loc['Multilingual BERT','macro_f1']:.2%}")
-        c.metric("E5 retrieval Recall@5", f"{rt.loc['Multilingual E5','recall_at_5']:.2%}")
-    st.markdown("#### Question-type classification")
-    st.altair_chart(comparison_chart(cl, "model", ["macro_f1", "accuracy"], ["#087e86", "#9ab6c7"]), use_container_width=True, theme=None)
-    st.dataframe(cl.mul(100).round(2).rename(columns={"accuracy": "Accuracy (%)", "macro_f1": "Macro-F1 (%)", "bn_macro_f1": "Bengali F1 (%)", "en_macro_f1": "English-side F1 (%)"}), use_container_width=True)
-    st.caption(f"Held-out product split; {experiment['classification_test_questions']:,} test question-language examples. Question type is not answer correctness.")
-    st.markdown("#### Answer retrieval")
-    st.altair_chart(comparison_chart(rt, "method", ["hit_at_1", "recall_at_5", "mrr"], ["#9ab6c7", "#087e86", "#b98042"]), use_container_width=True, theme=None)
-    st.dataframe(rt.mul(100).round(2).rename(columns={"hit_at_1": "Hit@1 (%)", "recall_at_5": "Recall@5 (%)", "mrr": "MRR (%)"}), use_container_width=True)
-    st.caption(f"{experiment['retrieval_test_queries']:,} held-out queries, weak relevance labels. These are not independent human-judged answer accuracy.")
-    st.link_button("Full experiment report", "https://github.com/nazmulh0/ProductSense-AI/blob/main/EXPERIMENT_RESULTS.md")
-    st.download_button("Download research metrics", data=json.dumps(experiment, indent=2), file_name="productsense-research-metrics.json", mime="application/json")
-
-with about_tab:
-    st.subheader("How the system works")
-    st.markdown("1. Select a product and language.\n2. Classify the question type with a text ML model.\n3. Rank candidates from that product using TF-IDF or BM25.\n4. Return evidence only above the selected similarity cutoff, or abstain.")
-    st.markdown("#### Public demo vs. research run")
-    st.write("The public version uses independently authored bilingual specifications for eight fictional devices, fits TF-IDF and a small Linear SVM at startup, and runs on CPU. The full research project separately fine-tunes multilingual BERT and evaluates multilingual E5 retrieval using a private prepared dataset. The full research model is not served here.")
-    st.markdown("#### Limitations")
-    st.write("The research Bengali dataset contains machine translations and weak labels. The original evaluation is product-held-out, with 516 flagged Bengali rows excluded. An additional 188 review candidates were found after that run. Similarity gating reduces low-evidence answers but cannot guarantee correctness.")
-    st.link_button("Data provenance and usage", "https://github.com/nazmulh0/ProductSense-AI/blob/main/DATA_SOURCES.md")
+with method:
+    st.subheader("Research pipeline")
+    st.markdown("**1. Prepare data** — clean Amazon-PQA and split by product identifier to prevent product leakage.\n\n**2. Bilingual augmentation** — translate the English-side pairs with NLLB-200; audit alignment and translation quality.\n\n**3. Train classifiers** — Naive Bayes, Logistic Regression, Linear SVM and fine-tuned multilingual BERT.\n\n**4. Compare retrieval** — TF-IDF cosine, BM25, multilingual E5 and BM25 + E5.\n\n**5. Evaluate** — classification on held-out products and retrieval on held-out questions.")
+    st.write("The public Q&A uses a reviewed short real-data excerpt and the actual trained TF-IDF transformer. The report retains the original full research experiment, including its limitations.")
+    st.link_button("Data sources, license & citation","https://github.com/nazmulh0/ProductSense-AI/blob/main/demo/DATA_NOTICE.md")
+    st.link_button("Colab training notebook","https://colab.research.google.com/github/nazmulh0/ProductSense-AI/blob/main/notebooks/ProductSense_AI_Colab.ipynb")
 
 st.divider()
-st.caption("Academic portfolio by Nazmul Hossain · ProductSense AI")
-st.link_button("Source code on GitHub", "https://github.com/nazmulh0/ProductSense-AI")
+st.caption("Nazmul Hossain · Non-commercial academic research · Amazon-PQA (Rozen et al., NAACL 2021)")
+st.markdown("[Source code](https://github.com/nazmulh0/ProductSense-AI) · [Dataset notice and full citation](https://github.com/nazmulh0/ProductSense-AI/blob/main/demo/DATA_NOTICE.md)")

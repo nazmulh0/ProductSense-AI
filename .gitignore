@@ -21,3 +21,6 @@ artifacts/*
 *.tar.gz
 private-run-parts/
 *.part[0-9][0-9][0-9]
+
+# Single checksum-verified trained character-TF-IDF model for educational UI.
+!demo/research_tfidf.joblib

@@ -1,0 +1,43 @@
+{
+  "source": "data/processed/bilingual.csv",
+  "source_sha256": "bb79847c6827a58099d70ec0d255569cf2e4d61f3e28856da60910da229b4808",
+  "public_rows": 68,
+  "public_products": 12,
+  "source_rows": 20018,
+  "source_products": 505,
+  "tfidf_source": "artifacts/retrieval/tfidf.joblib",
+  "model_sha256": "f6b4796fc4009fd0e5675da76e6ab548b3648d671f0cc995f5db9d7f16597cdd",
+  "public_qa_method": "trained character TF-IDF, cosine similarity of source questions (not the research answer-only retrieval benchmark)",
+  "split_distribution": {
+    "bn": {
+      "test": 1614,
+      "train": 6869,
+      "validation": 1526
+    },
+    "en": {
+      "test": 1614,
+      "train": 6869,
+      "validation": 1526
+    }
+  },
+  "category_distribution": {
+    "bn": {
+      "monitors": 5005,
+      "smartwatches": 5004
+    },
+    "en": {
+      "monitors": 5005,
+      "smartwatches": 5004
+    }
+  },
+  "question_type_distribution": {
+    "bn": {
+      "open_ended": 4475,
+      "yes_no": 5534
+    },
+    "en": {
+      "open_ended": 4475,
+      "yes_no": 5534
+    }
+  }
+}
