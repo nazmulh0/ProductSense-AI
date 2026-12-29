@@ -24,3 +24,6 @@ private-run-parts/
 
 # Single checksum-verified trained character-TF-IDF model for educational UI.
 !demo/research_tfidf.joblib
+
+# Local API credentials (never commit).
+.streamlit/secrets.toml

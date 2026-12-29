@@ -1,6 +1,7 @@
 """Research-first Streamlit interface for ProductSense AI."""
 from pathlib import Path
 import json
+import os
 import sys
 from html import escape
 
@@ -10,7 +11,8 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from demo.educational import CATALOG, MANIFEST, answer_question, default_catalog, load_transformer, read_catalog
+from demo.educational import CATALOG, MANIFEST, default_catalog, load_transformer, read_catalog
+from demo.fallback import resolve_question
 
 st.set_page_config(page_title="ProductSense AI", page_icon="🔎", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""
@@ -129,6 +131,17 @@ with dataset:
 def transformer():
     return load_transformer()
 
+def get_api_key():
+    if os.environ.get("PRODUCTSENSE_DISABLE_GROQ") == "1":
+        return None
+    key = os.environ.get("GROQ_API_KEY")
+    if key:
+        return key
+    try:
+        return st.secrets.get("GROQ_API_KEY")
+    except Exception:
+        return None
+
 with qa:
     st.subheader("Try a product question")
     st.caption("Educational example using actual historical Amazon-PQA customer answers.")
@@ -166,15 +179,20 @@ with qa:
                 if not q.strip():
                     st.warning("Enter a question." if lang=="en" else "একটি প্রশ্ন লিখুন।")
                 else:
-                    answer=answer_question(frame,transformer(),asin,lang,q)
-                    if not answer:
+                    result=resolve_question(frame,transformer(),asin,lang,q,get_api_key())
+                    if result["status"] == "price_unavailable":
+                        st.info("Reliable price data is not available in this dataset." if lang=="en" else "এই dataset-এ নির্ভরযোগ্য দামের তথ্য পাওয়া যায়নি।")
+                    elif result["status"] != "answer":
                         st.warning("No sufficiently relevant answer found." if lang=="en" else "পর্যাপ্ত প্রাসঙ্গিক উত্তর পাওয়া যায়নি।")
                     else:
+                        answer=result["answer"]
                         st.markdown("#### Answer" if lang=="en" else "#### উত্তর")
                         st.markdown(f'<div class="ps-answer">{escape(answer["answer"])}</div>',unsafe_allow_html=True)
                         with st.expander("Source details"):
                             st.write(answer["question"])
                             st.caption(f"ASIN: {answer['asin']} · Pair: {answer['pair_id']} · Question cosine score: {answer['score']:.3f}")
+                            if result.get("assisted"):
+                                st.caption("AI-assisted query normalization; answer retrieved with trained TF-IDF.")
                             if lang=="bn":
                                 original=frame[frame.pair_id.eq(answer["pair_id"]) & frame.lang.eq("en")]
                                 if not original.empty:
@@ -183,12 +201,12 @@ with qa:
     with st.expander("Use your full prepared research dataset"):
         st.caption("Optional: upload your own bilingual.csv to this session. It is sent to the Streamlit server, not published to GitHub. For data that must stay on your Mac, run the local version instead.")
         st.file_uploader("Prepared bilingual CSV",type=["csv"],accept_multiple_files=False,key="research_upload")
-    st.caption("Demo matches questions with the trained research TF-IDF transformer. The research retrieval benchmark ranks answer text only; the live example does not run mBERT or E5.")
+    st.caption("Answers are retrieved from the dataset with trained TF-IDF. Optional AI-assisted query normalization improves difficult queries; the original research benchmark is separate.")
 
 with method:
     st.subheader("Research pipeline")
     st.markdown("**1. Prepare data** — clean Amazon-PQA and split by product identifier to prevent product leakage.\n\n**2. Bilingual augmentation** — translate the English-side pairs with NLLB-200; audit alignment and translation quality.\n\n**3. Train classifiers** — Naive Bayes, Logistic Regression, Linear SVM and fine-tuned multilingual BERT.\n\n**4. Compare retrieval** — TF-IDF cosine, BM25, multilingual E5 and BM25 + E5.\n\n**5. Evaluate** — classification on held-out products and retrieval on held-out questions.")
-    st.write("The public Q&A uses a reviewed short real-data excerpt and the actual trained TF-IDF transformer. The report retains the original full research experiment, including its limitations.")
+    st.write("The public Q&A uses a reviewed short real-data excerpt and the actual trained TF-IDF transformer. An optional Groq-assisted query normalization step rewrites low-similarity or Banglish questions without sending customer records or generating product facts. Price is unavailable because the prepared dataset contains no price field. Research results are unchanged and were not computed using this fallback.")
     st.link_button("Data sources, license & citation","https://github.com/nazmulh0/ProductSense-AI/blob/main/demo/DATA_NOTICE.md")
     st.link_button("Colab training notebook","https://colab.research.google.com/github/nazmulh0/ProductSense-AI/blob/main/notebooks/ProductSense_AI_Colab.ipynb")
 

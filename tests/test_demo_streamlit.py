@@ -1,5 +1,6 @@
 """Research-first UI and real-data classroom Q&A tests."""
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(CATALOG.is_file() and MODEL.is_file(), "Public excerpt/model not embedded in source-only Colab notebook")
 class TestDemoStreamlit(unittest.TestCase):
+    @patch.dict("os.environ", {"PRODUCTSENSE_DISABLE_GROQ": "1"})
     def test_research_tabs_real_products_and_qa(self):
         app = AppTest.from_file(str(ROOT / "demo/app.py"), default_timeout=60).run()
         self.assertFalse(app.exception)
