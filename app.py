@@ -17,6 +17,7 @@ ROOT = Path("artifacts")
 BERT = ROOT / "bert/best_model"
 ENCODER = ROOT / "retrieval/encoder"
 RANKING = ROOT / "retrieval/retrieval_metrics.json"
+CUTOFFS = ROOT / "retrieval/lexical_thresholds.json"
 
 st.set_page_config(page_title="ProductSense AI", page_icon="🔎", layout="wide")
 st.title("ProductSense AI")
@@ -71,6 +72,7 @@ with st.sidebar:
     options = (["mBERT"] if (BERT / "config.json").is_file() else []) + (["Classical ML"] if classifier else [])
     classifier_choice = st.selectbox("Question classifier", options or ["None"])
 validation = json.loads(RANKING.read_text()).get("validation", {}) if RANKING.is_file() else {}
+cutoffs = json.loads(CUTOFFS.read_text()).get("languages", {}) if CUTOFFS.is_file() else {}
 qa, benchmark = st.tabs(["Product Q&A", "Evaluation"])
 with qa:
     col1, col2 = st.columns([1, 1])
@@ -94,7 +96,10 @@ with qa:
         query = st.text_area("Ask a question" if lang == "en" else "পণ্য সম্পর্কে প্রশ্ন করুন", height=150)
         st.caption("Only evidence belonging to your selected product will be considered.")
         with st.expander("Evidence threshold"):
-            lexical = st.slider("Lexical similarity cutoff", 0., 1., .08, .01)
+            cutoff = cutoffs.get(lang, {}).get(method, {}).get("selected")
+            lexical = st.slider("Lexical similarity cutoff", 0., 1.,
+                                float(cutoff["threshold"]) if cutoff else .30, .01,
+                                key=f"lexical_{lang}_{method}")
             semantic = st.slider("Dense similarity cutoff", 0., 1., .78, .01)
             st.caption("Similarity cutoffs are heuristic, not calibrated probabilities.")
     if st.button("Find answer", type="primary", use_container_width=True):

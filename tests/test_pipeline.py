@@ -11,6 +11,7 @@ from productsense.data import (normalize, read_records, group_split, assert_no_l
                                sample_products)
 from productsense.translate import join_bilingual, translation_status
 from productsense.classify import train_classical
+from productsense.calibrate import select_cutoff
 from productsense.retrieval import BM25, rrf, AnswerRetriever, fit_tfidf, evaluate, retrieval_rows, recommended_method
 
 def fixture():
@@ -122,6 +123,11 @@ class TestModels(unittest.TestCase):
         self.assertEqual(recommended_method(["tfidf", "e5"], val, "en"), "e5")
         self.assertEqual(recommended_method(["tfidf", "e5"], val, "bn"), "tfidf")
         self.assertEqual(recommended_method(["tfidf"], {}, "bn"), "tfidf")
+
+    def test_selective_evidence_threshold(self):
+        report = select_cutoff([(.12, False, True), (.23, False, True), (.32, True, True), (.45, True, True)], target=.70)
+        self.assertEqual(report["selected"]["threshold"], .25)
+        self.assertEqual(report["selected"]["coverage"], .5)
 
     def test_rank_eval_and_dense_path(self):
         class FixtureEncoder:

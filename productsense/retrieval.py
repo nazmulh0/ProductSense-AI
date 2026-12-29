@@ -127,18 +127,19 @@ class AnswerRetriever:
         if method not in scores:
             raise ValueError(f"Method unavailable: {method}")
         ranked = np.argsort(-scores[method], kind="stable")
-        top = int(ranked[0])
         # Uncalibrated operating heuristic, not a probability or validation guarantee.
-        if method == "bm25":
-            accepted = scores["bm25"][top] > 0 and scores["tfidf"][top] >= lexical_threshold
-        elif method in {"e5", "hybrid"}:
-            accepted = scores["e5"][top] >= semantic_threshold
-        else:
-            accepted = scores["tfidf"][top] >= lexical_threshold
-        if not accepted:
+        def qualified(position):
+            if method == "bm25":
+                return scores["bm25"][position] > 0 and scores["tfidf"][position] >= lexical_threshold
+            if method in {"e5", "hybrid"}:
+                return scores["e5"][position] >= semantic_threshold
+            return scores["tfidf"][position] >= lexical_threshold
+        if not qualified(int(ranked[0])):
             return {"status": "insufficient_evidence", "results": []}
         hits = []
         for position in ranked[:top_k]:
+            if not qualified(int(position)):
+                continue
             r = self.frame.iloc[idx[position]]
             row = r[["asin", "qid", "pair_id", "source_question_id", "item_name", "answer", "lang",
                      "translation_origin", "translation_status"]].to_dict()

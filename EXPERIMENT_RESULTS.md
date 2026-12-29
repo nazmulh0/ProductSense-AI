@@ -28,6 +28,19 @@ Held-out products; answer-only text; candidates from the selected product and la
 
 E5 leads overall. Bengali validation MRR favors TF-IDF (51.29%); English-side validation MRR favors E5 (62.84%). The application chooses its default method per language by validation MRR among available models, not by test scores. Hit@1 and Recall@5 are ranking metrics, not independently assessed answer accuracy.
 
+### Selective answer gating on validation (post-run)
+
+A live demo exposed an irrelevant low-similarity answer. An additional validation-only sweep chooses the lowest lexical cutoff achieving at least 60% weak-label Hit@1 among accepted queries and at least 10% coverage. This deliberately trades coverage for fewer low-evidence answers; it is not a human-validated confidence score.
+
+| Language / method | Selected cosine cutoff | Accepted validation queries | Hit@1 among accepted |
+|---|---:|---:|---:|
+| Bengali TF-IDF | 0.30 | 315 / 1,000 | 60.63% |
+| English-side TF-IDF | 0.25 | 548 / 1,000 | 61.68% |
+| Bengali BM25 | 0.25 | 334 / 1,000 | 60.18% |
+| English-side BM25 | 0.25 | 433 / 1,000 | 66.28% |
+
+The original held-out ranking measurements above are unchanged; selective test accuracy has not been established. Every displayed evidence item now has to pass its method's cutoff. Reproduce the sweep with `python -m productsense.calibrate`.
+
 ## Verification and limitations
 
 - Reloaded the actual fine-tuned checkpoint and correctly classified four newly authored smoke-test questions, two in each language. TF-IDF and E5 both returned evidence for a bilingual HDMI query; product/language ID checks, embedding-row fingerprints and no-evidence fallback passed. A handful of smoke tests is not a new accuracy benchmark.

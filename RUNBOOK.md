@@ -39,6 +39,7 @@ python scripts/audit_bilingual.py
 python -m productsense.classify
 python -m productsense.train_bert --epochs 3 --batch-size 16
 python -m productsense.retrieval --max-queries-per-language 1000
+python -m productsense.calibrate
 python -m productsense.reporting
 python -m unittest discover -s tests -v
 streamlit run app.py

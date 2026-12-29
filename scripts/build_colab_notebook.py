@@ -98,6 +98,7 @@ display(pd.DataFrame(bert['history']))
 print('mBERT test macro-F1:', bert['test']['overall']['macro_f1'])"""),
         md("## 8. Question answering / answer retrieval\nCompare TF-IDF cosine, BM25, multilingual E5 and BM25+E5 rank fusion. Each query sees candidate **answer text only**, within the selected ASIN and language. The original question ID defines weak retrieval ground truth, not exhaustive human relevance labels."),
         code("run('-m', 'productsense.retrieval', '--max-queries-per-language', '1000')"),
+        code("run('-m', 'productsense.calibrate')"),
         code("""ranking = json.load(open('artifacts/retrieval/retrieval_metrics.json'))
 display(pd.DataFrame([{'method': model, **result['overall']} for model, result in ranking['test'].items()]))
 display(pd.DataFrame([{'model': model, 'language': lang, **metrics}
@@ -123,7 +124,7 @@ root = Path('artifacts')
 selected = json.load(open(root/'classification/classical_metrics.json'))['selected_on_validation']
 paths = [root/'classification/classical_metrics.json', root/'classification'/f'{selected}.joblib',
          root/'bert/bert_metrics.json', root/'retrieval/retrieval_metrics.json',
-         root/'retrieval/tfidf.joblib', *list((root/'reports').glob('*'))]
+         root/'retrieval/tfidf.joblib', root/'retrieval/lexical_thresholds.json', *list((root/'reports').glob('*'))]
 with zipfile.ZipFile('productsense-lexical-demo.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
     for path in paths:
         if path.is_file():
