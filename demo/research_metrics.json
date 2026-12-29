@@ -1,0 +1,63 @@
+{
+  "run_date": "2026-12-29",
+  "dataset_rows": 20018,
+  "products": 505,
+  "classification_test_questions": 2613,
+  "retrieval_test_queries": 2000,
+  "classification": [
+    {
+      "model": "Naive Bayes",
+      "accuracy": 0.7883658629927287,
+      "macro_f1": 0.7850196377501248,
+      "bn_macro_f1": 0.771111245856577,
+      "en_macro_f1": 0.797329836529689
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.8694986605434366,
+      "macro_f1": 0.8686664686664687,
+      "bn_macro_f1": 0.8435344827586206,
+      "en_macro_f1": 0.8925352916213489
+    },
+    {
+      "model": "Linear SVM",
+      "accuracy": 0.8668197474167624,
+      "macro_f1": 0.8657337626747054,
+      "bn_macro_f1": 0.8376827062397032,
+      "en_macro_f1": 0.8923675909865999
+    },
+    {
+      "model": "Multilingual BERT",
+      "accuracy": 0.9364714887102947,
+      "macro_f1": 0.9360780483319147,
+      "bn_macro_f1": 0.882719131547242,
+      "en_macro_f1": 0.9864989498061181
+    }
+  ],
+  "retrieval": [
+    {
+      "method": "BM25",
+      "hit_at_1": 0.3595,
+      "recall_at_5": 0.5626416666666667,
+      "mrr": 0.47647141535212334
+    },
+    {
+      "method": "Multilingual E5",
+      "hit_at_1": 0.4485,
+      "recall_at_5": 0.6597999999999999,
+      "mrr": 0.5640258830607858
+    },
+    {
+      "method": "BM25 + E5",
+      "hit_at_1": 0.4235,
+      "recall_at_5": 0.6375333333333333,
+      "mrr": 0.543713079518309
+    },
+    {
+      "method": "TF-IDF",
+      "hit_at_1": 0.415,
+      "recall_at_5": 0.6118916666666666,
+      "mrr": 0.5305262499920648
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "DATASET_MANIFEST.md", "EXPERIMENT_RESULTS.md", "RUNBOOK.md", "app.py",
+           "demo/__init__.py", "demo/catalog.py", "demo/app.py", "demo/research_metrics.json", "demo/requirements.txt",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "productsense").glob("*.py"))],
            "scripts/download_data.py", "scripts/audit_bilingual.py", "scripts/assemble_archive.py", "scripts/import_colab_parts.py", "scripts/test_local_demo.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "tests").glob("test_*.py"))]]

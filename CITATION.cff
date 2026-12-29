@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite the software and acknowledge the Amazon-PQA source dataset separately."
+title: "ProductSense AI: Bilingual question answering for electronics"
+type: software
+authors:
+  - family-names: Hossain
+    given-names: Nazmul
+repository-code: https://github.com/nazmulh0/ProductSense-AI
+keywords:
+  - bilingual question answering
+  - Bengali NLP
+  - product retrieval
+  - machine learning
+  - multilingual BERT
