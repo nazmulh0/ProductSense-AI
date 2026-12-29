@@ -12,7 +12,7 @@ import unicodedata
 from demo.educational import answer_question
 
 LOGGER = logging.getLogger(__name__)
-MODEL = "llama-3.3-70b-versatile"
+MODEL = "openai/gpt-oss-120b"
 # Public-demo cost guard, process-local; offline retrieval still works if capped.
 _call_times = deque()
 _call_lock = threading.Lock()
@@ -37,7 +37,7 @@ PRIVATE = re.compile(r"(?i)[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?://|www\.|(?<!\d)(?
 def _make_client(api_key):
     # Use the provider's supported SDK, not a custom HTTP transport.
     from groq import Groq
-    return Groq(api_key=api_key, timeout=8, max_retries=0)
+    return Groq(api_key=api_key, timeout=12, max_retries=0)
 
 
 def normalize_remote(query, api_key):
@@ -56,7 +56,8 @@ def normalize_remote(query, api_key):
         "model": MODEL,
         "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": query}],
         "temperature": 0,
-        "max_completion_tokens": 230,
+        "max_completion_tokens": 768,
+        "reasoning_effort": "low",
         "response_format": {"type": "json_object"},
         "stream": False,
     }
