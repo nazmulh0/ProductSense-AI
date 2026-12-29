@@ -68,9 +68,15 @@ def fit_tfidf(frame):
     model.fit([*train["question"].astype(str), *train["answer"].astype(str)])
     return model
 
-def load_encoder():
+def load_encoder(local_path=None):
     from sentence_transformers import SentenceTransformer
-    return SentenceTransformer(DENSE_MODEL)
+    return SentenceTransformer(str(local_path) if local_path else DENSE_MODEL)
+
+def recommended_method(methods, validation, lang):
+    """Select by validation MRR for the requested language, never test scores."""
+    scores = {m: validation[m]["by_language"][lang]["mrr"] for m in methods
+              if m in validation and lang in validation[m]["by_language"]}
+    return max(scores, key=scores.get) if scores else methods[0]
 
 def encode(encoder, texts, passage=False, batch_size=32):
     prefix = "passage: " if passage else "query: "
@@ -134,7 +140,7 @@ class AnswerRetriever:
         hits = []
         for position in ranked[:top_k]:
             r = self.frame.iloc[idx[position]]
-            row = r[["asin", "qid", "source_question_id", "item_name", "answer", "lang",
+            row = r[["asin", "qid", "pair_id", "source_question_id", "item_name", "answer", "lang",
                      "translation_origin", "translation_status"]].to_dict()
             row["ranking_score"] = float(scores[method][position])
             hits.append(row)

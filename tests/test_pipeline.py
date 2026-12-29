@@ -11,7 +11,7 @@ from productsense.data import (normalize, read_records, group_split, assert_no_l
                                sample_products)
 from productsense.translate import join_bilingual, translation_status
 from productsense.classify import train_classical
-from productsense.retrieval import BM25, rrf, AnswerRetriever, fit_tfidf, evaluate, retrieval_rows
+from productsense.retrieval import BM25, rrf, AnswerRetriever, fit_tfidf, evaluate, retrieval_rows, recommended_method
 
 def fixture():
     rows = []
@@ -112,8 +112,16 @@ class TestModels(unittest.TestCase):
         result = engine.search("TEST0000", "en", "HDMI ports", "tfidf")
         self.assertEqual(result["status"], "possible_answer")
         self.assertTrue(all(r["asin"] == "TEST0000" for r in result["results"]))
+        self.assertTrue(all("pair_id" in r for r in result["results"]))
         self.assertEqual(engine.search("UNKNOWN", "en", "HDMI", "tfidf")["status"], "no_candidates")
         self.assertEqual(engine.search("TEST0000", "en", "qzxwvy", "tfidf")["status"], "insufficient_evidence")
+
+    def test_recommended_method_uses_language_validation(self):
+        val = {"tfidf": {"by_language": {"en": {"mrr": .4}, "bn": {"mrr": .6}}},
+               "e5": {"by_language": {"en": {"mrr": .7}, "bn": {"mrr": .5}}}}
+        self.assertEqual(recommended_method(["tfidf", "e5"], val, "en"), "e5")
+        self.assertEqual(recommended_method(["tfidf", "e5"], val, "bn"), "tfidf")
+        self.assertEqual(recommended_method(["tfidf"], {}, "bn"), "tfidf")
 
     def test_rank_eval_and_dense_path(self):
         class FixtureEncoder:

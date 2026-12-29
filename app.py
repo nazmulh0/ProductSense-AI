@@ -6,13 +6,17 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from productsense.data import stable_id
-from productsense.retrieval import AnswerRetriever, load_encoder, retrieval_rows
+from productsense.retrieval import AnswerRetriever, load_encoder, retrieval_rows, recommended_method
+from productsense.inference import BertQuestionClassifier
 
 DATA = Path("data/processed/bilingual.csv")
 TFIDF = Path("artifacts/retrieval/tfidf.joblib")
 DENSE = Path("artifacts/retrieval/answer_embeddings.npz")
 CLASSICAL = Path("artifacts/classification/classical_metrics.json")
 ROOT = Path("artifacts")
+BERT = ROOT / "bert/best_model"
+ENCODER = ROOT / "retrieval/encoder"
+RANKING = ROOT / "retrieval/retrieval_metrics.json"
 
 st.set_page_config(page_title="ProductSense AI", page_icon="🔎", layout="wide")
 st.title("ProductSense AI")
@@ -25,7 +29,7 @@ def load_resources(data_path, tfidf_path, use_dense):
     encoder, embedding, warning = None, None, None
     if use_dense:
         try:
-            encoder = load_encoder()
+            encoder = load_encoder(ENCODER if ENCODER.is_dir() else None)
             if DENSE.exists():
                 cached = np.load(DENSE, allow_pickle=False)
                 keys = [stable_id(r.pair_id, r.lang, r.answer) for r in frame.itertuples()]
@@ -43,6 +47,10 @@ def load_resources(data_path, tfidf_path, use_dense):
             classifier = joblib.load(path)
     return frame, engine, classifier, warning
 
+@st.cache_resource(show_spinner="Loading fine-tuned mBERT checkpoint…")
+def load_bert():
+    return BertQuestionClassifier(BERT)
+
 if not DATA.exists() or not TFIDF.exists():
     st.info("Training artifacts are not available yet. Run the provided Colab/local pipeline first. No fabricated products or scores are shown.")
     st.markdown("**Required:** `data/processed/bilingual.csv` and `artifacts/retrieval/tfidf.joblib`.")
@@ -50,12 +58,16 @@ if not DATA.exists() or not TFIDF.exists():
     st.stop()
 
 with st.sidebar:
-    use_dense = st.checkbox("Load multilingual dense retrieval", value=DENSE.exists())
-    st.caption("Dense retrieval uses a local multilingual E5 encoder, not an external LLM API.")
+    use_dense = st.checkbox("Load multilingual dense retrieval", value=DENSE.exists() and ENCODER.is_dir())
+    st.caption("E5 uses a local model or downloads it once if not already available. No external LLM API.")
 
 frame, engine, classifier, warning = load_resources(str(DATA), str(TFIDF), use_dense)
 if warning:
     st.warning(warning)
+with st.sidebar:
+    options = (["mBERT"] if (BERT / "config.json").is_file() else []) + (["Classical ML"] if classifier else [])
+    classifier_choice = st.selectbox("Question classifier", options or ["None"])
+validation = json.loads(RANKING.read_text()).get("validation", {}) if RANKING.is_file() else {}
 qa, benchmark = st.tabs(["Product Q&A", "Evaluation"])
 with qa:
     col1, col2 = st.columns([1, 1])
@@ -70,7 +82,9 @@ with qa:
         products = frame[(frame["category"] == category) & (frame["lang"] == lang)][["asin", "item_name"]].drop_duplicates("asin")
         product_labels = dict(zip(products["asin"], products["item_name"]))
         asin = st.selectbox("Product", products["asin"].tolist(), format_func=lambda x: f"{product_labels[x]} ({x})")
-        method = st.selectbox("Retrieval model", list(engine.methods()), index=len(engine.methods())-1,
+        methods = list(engine.methods())
+        default_method = recommended_method(methods, validation, lang)
+        method = st.selectbox("Retrieval model", methods, index=methods.index(default_method), key=f"retrieval_{lang}_{use_dense}",
                               format_func=lambda x: {"tfidf":"TF-IDF / Cosine", "bm25":"BM25", "e5":"E5 semantic",
                                                      "hybrid":"BM25 + E5 hybrid"}[x])
     with col2:
@@ -84,8 +98,15 @@ with qa:
         if not query.strip():
             st.warning("Enter a question / একটি প্রশ্ন লিখুন।")
         else:
-            if classifier:
-                st.caption(f"Question type: {classifier.predict([query])[0]} (classifier prediction)")
+            if classifier_choice == "mBERT":
+                try:
+                    st.caption(f"Question type: {load_bert().predict([query])[0]} (fine-tuned mBERT)")
+                except Exception as exc:
+                    st.warning(f"mBERT checkpoint could not be loaded ({type(exc).__name__}).")
+                    if classifier:
+                        st.caption(f"Question type: {classifier.predict([query])[0]} (classical fallback)")
+            elif classifier_choice == "Classical ML":
+                st.caption(f"Question type: {classifier.predict([query])[0]} (classical ML)")
             response = engine.search(asin, lang, query, method, lexical_threshold=lexical,
                                      semantic_threshold=semantic)
             if response["status"] != "possible_answer":
@@ -99,7 +120,7 @@ with qa:
                                    f"Ranking score: {result['ranking_score']:.3f}")
                         if lang == "bn":
                             st.caption("Machine-translated evidence; verify against the original English.")
-                            original = frame[(frame["qid"] == result["qid"]) &
+                            original = frame[(frame["pair_id"] == result["pair_id"]) &
                                              (frame["lang"] == "en")]
                             if not original.empty:
                                 with st.expander("English evidence from the same question"):
