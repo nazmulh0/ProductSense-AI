@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 import threading
@@ -12,6 +13,7 @@ from urllib.request import Request, urlopen
 
 from demo.educational import answer_question
 
+LOGGER = logging.getLogger(__name__)
 ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "llama-3.3-70b-versatile"
 # Public-demo cost guard, process-local; offline retrieval still works if capped.
@@ -67,8 +69,12 @@ def normalize_remote(query, api_key):
         return {lang: [v.strip() for v in raw.get(lang, [])[:2]
                        if isinstance(v, str) and 1 <= len(v.strip()) <= 300 and not PRIVATE.search(v)]
                 for lang in ("en", "bn") if isinstance(raw.get(lang), list)}
-    except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, OSError):
-        # API/provider errors must not leak the credential or break the local ML flow.
+    except HTTPError as exc:
+        # Never log response bodies, headers, queries, or credentials.
+        LOGGER.warning("Query normalization unavailable (HTTP %s).", exc.code)
+        return {}
+    except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, OSError) as exc:
+        LOGGER.warning("Query normalization unavailable (%s).", type(exc).__name__)
         return {}
 
 
@@ -87,11 +93,15 @@ def normalize_local(query):
         "ghorite": "watch", "ghori": "watch", "pabo": "get", "hobe": "will",
         "eita": "this", "eta": "this", "ei": "this", "ta": "", "er": "",
         "e": "", "ki": "", "etay": "this", "kemon": "how",
+        "chikchike": "glossy", "chokchoke": "glossy", "chokchoki": "glossy",
+        "chamak": "glossy", "shiny": "glossy", "display": "screen",
     }
     rewritten = " ".join(words.get(word, word) for word in re.findall(r"[a-z0-9.]+", q)).strip()
     if rewritten:
         suggestions.append(rewritten)
     # Match broad intents and preserve the explicitly requested feature.
+    if re.search(r"\b(?:screen|display)\b", q) and re.search(r"\b(?:matte|glossy|chikchike|chokchoke|shiny)\b", q):
+        suggestions.append("Is the screen matte finish or is it glossy?")
     if re.search(r"\b(?:lagbe|dorkar|need|required)\b", q):
         for feature in ("sim card", "charger", "adapter", "cable", "battery"):
             if feature in q:

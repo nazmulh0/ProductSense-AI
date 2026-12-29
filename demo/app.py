@@ -1,6 +1,7 @@
 """Research-first Streamlit interface for ProductSense AI."""
 from pathlib import Path
 import json
+import logging
 import os
 import sys
 from html import escape
@@ -138,8 +139,12 @@ def get_api_key():
     if key:
         return key
     try:
-        return st.secrets.get("GROQ_API_KEY")
+        key=st.secrets.get("GROQ_API_KEY")
+        if not key:
+            logging.getLogger(__name__).warning("Optional query normalization credential not configured.")
+        return key
     except Exception:
+        logging.getLogger(__name__).warning("Optional query normalization credential not available.")
         return None
 
 with qa:
