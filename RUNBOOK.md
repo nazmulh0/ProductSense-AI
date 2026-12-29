@@ -24,6 +24,7 @@ python -m pip install -r requirements.txt
 python scripts/download_data.py
 python -m productsense.data --target-per-category 5000
 python -m productsense.translate --batch-size 16
+python scripts/audit_bilingual.py
 python -m productsense.classify
 python -m productsense.train_bert --epochs 3 --batch-size 16
 python -m productsense.retrieval --max-queries-per-language 1000

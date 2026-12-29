@@ -9,7 +9,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "RUNBOOK.md", "app.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "productsense").glob("*.py"))],
-           "scripts/download_data.py", "tests/test_pipeline.py"]
+           "scripts/download_data.py", "scripts/audit_bilingual.py",
+           *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "tests").glob("test_*.py"))]]
 
 def md(text):
     return {"cell_type": "markdown", "metadata": {}, "source": text.strip().splitlines(keepends=True)}
@@ -76,6 +77,7 @@ display(df[['category', 'question', 'answer', 'question_type']].sample(5, random
 assert_no_leakage(df)
 display(df.groupby(['split', 'lang', 'translation_status']).size().rename('rows').reset_index())
 print('Review data/processed/translation_review.csv before claiming language quality.')"""),
+        code("run('scripts/audit_bilingual.py')"),
         md("## 5. Exploratory data analysis"),
         code("""run('-m', 'productsense.reporting')
 from IPython.display import Image, display

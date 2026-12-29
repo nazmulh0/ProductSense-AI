@@ -27,3 +27,9 @@ Private CSV SHA-256: `bb79847c6827a58099d70ec0d255569cf2e4d61f3e28856da60910da22
 ## Reproduce
 
 Run the download, preparation and translation steps in [RUNBOOK.md](RUNBOOK.md). Model versions, devices and dependencies may affect the exact translated text. See [DATA_SOURCES.md](DATA_SOURCES.md) for upstream terms and citation. The original and translated customer text is kept private because the registry and data README describe different license conditions.
+
+## Post-run bilingual quality audit
+
+Run `python scripts/audit_bilingual.py` to check all rows and generate a private review CSV and summary JSON. On the downloaded dataset, both questions and answers contain Bengali script in 9,950 paired rows. All 10,009 English/Bengali IDs align; no mismatched alignment metadata, duplicated pair-language rows, or product split overlaps were detected.
+
+Beyond the original 516 flagged rows, additional conservative heuristics flagged 188 previously unflagged pairs for repetition or unusually short/long translations. The union consists of 704 review candidates. The other 9,305 pairs did not trigger these checks; this does not imply human-verified translation quality. A small stratified manual sample also found omitted details and occasional non-English source text, so the `en` tag should be understood as the source-side label rather than verified language identification. The audit is non-destructive: existing training exclusions remain unchanged until a reviewed dataset version is created.
