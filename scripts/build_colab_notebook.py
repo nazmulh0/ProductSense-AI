@@ -9,7 +9,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "DATASET_MANIFEST.md", "EXPERIMENT_RESULTS.md", "RUNBOOK.md", "app.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "productsense").glob("*.py"))],
-           "scripts/download_data.py", "scripts/audit_bilingual.py", "scripts/assemble_archive.py", "scripts/test_local_demo.py",
+           "scripts/download_data.py", "scripts/audit_bilingual.py", "scripts/assemble_archive.py", "scripts/import_colab_parts.py", "scripts/test_local_demo.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "tests").glob("test_*.py"))]]
 
 def md(text):

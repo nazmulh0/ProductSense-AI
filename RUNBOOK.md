@@ -22,6 +22,11 @@ download stalls, use the notebook's multipart backup and
 `python scripts/assemble_archive.py /path/to/private-run-parts/manifest.json`.
 The script checks each part and the assembled archive SHA-256 before transfer
 is considered complete. Extract the verified full ZIP into the project folder.
+Alternatively, from the project root, run `python -m scripts.import_colab_parts --wait 1800`
+after placing the downloaded `manifest.json` in `private-run-parts/`. It
+collects completed parts from `~/Downloads`, verifies checksums and safely
+imports the full archive when all parts arrive. It does not overwrite any
+existing, differing local file.
 
 ## Local Python
 

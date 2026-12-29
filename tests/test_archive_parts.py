@@ -1,8 +1,10 @@
 import tempfile
 import unittest
 from pathlib import Path
+import zipfile
 
 from scripts.assemble_archive import split_archive, assemble_archive
+from scripts.import_colab_parts import collect, import_archive
 
 
 class TestArchiveParts(unittest.TestCase):
@@ -19,3 +21,19 @@ class TestArchiveParts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 assemble_archive(manifest, root / "corrupt.zip")
             self.assertFalse((root / "corrupt.zip").exists())
+
+    def test_colab_import_and_conflict(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "run.zip"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("artifacts/report.json", b"test artifact")
+                z.writestr("data/processed/bilingual.csv", b"synthetic fixture")
+            manifest = split_archive(archive, root / "parts", chunk_size=48)
+            self.assertEqual(collect(manifest, root), (len(list((root / "parts").glob("*.part*"))),) * 2)
+            dest = root / "project"
+            import_archive(archive, dest)
+            self.assertEqual((dest / "artifacts/report.json").read_bytes(), b"test artifact")
+            (dest / "artifacts/report.json").write_text("changed")
+            with self.assertRaises(FileExistsError):
+                import_archive(archive, dest)
