@@ -30,3 +30,21 @@ labels, not manually labeled arbitrary intents.
 See [Data sources](DATA_SOURCES.md). Public repository contains code and docs only;
 raw third-party data, translations, model binaries, credentials and personal reports
 are excluded. No evaluation numbers are asserted before a real run.
+
+## Run and evaluate
+
+Follow [RUNBOOK.md](RUNBOOK.md) or open the self-contained
+[ProductSense AI Colab notebook](notebooks/ProductSense_AI_Colab.ipynb).
+Use the GPU runtime for NLLB translations and mBERT fine-tuning. Classical
+models and retrieval can also be run locally. The notebook is deliberately
+unexecuted; it does not contain invented evaluation results.
+
+The Streamlit interface loads only actual artifacts from a completed run.
+For evaluation, execute `python -m productsense.reporting` after the models.
+
+## Current verification
+
+Nine regression tests pass against a small synthetic **test fixture only**:
+data normalization, source formats, ASIN split isolation, translation identity,
+classical-model fitting, sparse and hybrid ranking, and fallback handling.
+This is implementation verification, not a benchmark on Amazon-PQA.
