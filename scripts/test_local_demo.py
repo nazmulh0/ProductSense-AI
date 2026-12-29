@@ -11,7 +11,8 @@ def main():
     monitors = frame[(frame.category == "monitors") & frame.answer.str.contains("HDMI", case=False, regex=False)]
     counts = monitors.groupby(["asin", "lang"]).size().unstack(fill_value=0)
     asin = counts[counts.min(axis=1) > 0].sum(axis=1).idxmax()
-    app = AppTest.from_file("app.py", default_timeout=120).run()
+    app_path = Path(__file__).resolve().parents[1] / "app.py"
+    app = AppTest.from_file(str(app_path), default_timeout=120).run()
 
     def select(label, value):
         next(x for x in app.selectbox if x.label == label).select(value).run()
