@@ -13,9 +13,20 @@
 5. Review actual model metrics, export private run artifacts, and extract into the
    local repository. Do not upload third-party data or research-only weights to GitHub.
 
+The compact `productsense-lexical-demo.zip` export contains TF-IDF, the
+validation-selected classical classifier and reports. With `bilingual.csv`
+already present, this is enough to run the local lexical demo while the much
+larger full archive transfers. The fine-tuned mBERT checkpoint remains optional
+in the UI until `artifacts/bert/best_model` is present. If the full archive
+download stalls, use the notebook's multipart backup and
+`python scripts/assemble_archive.py /path/to/private-run-parts/manifest.json`.
+The script checks each part and the assembled archive SHA-256 before transfer
+is considered complete. Extract the verified full ZIP into the project folder.
+
 ## Local Python
 
 A fresh Python 3.11 or 3.12 virtual environment is recommended.
+The Colab run used scikit-learn 1.6.1; use that exact version for its joblib files.
 
 ~~~sh
 python -m venv .venv
@@ -32,6 +43,13 @@ python -m productsense.reporting
 python -m unittest discover -s tests -v
 streamlit run app.py
 ~~~
+
+If the data and model artifacts were downloaded, skip the training steps and
+run `streamlit run app.py` directly. Enable E5 in the sidebar only when the
+encoder is available or can be downloaded; the default lexical-only option
+works offline. mBERT loads lazily on question submission. Run
+`python -m scripts.test_local_demo` to smoke-test the downloaded app with
+real English/Bengali questions, product-scoped evidence and abstention.
 
 Use `python -m productsense.retrieval --skip-dense` for a lexical-only smoke run.
 It is not a complete experiment. For GPU training, switch to Colab instead of

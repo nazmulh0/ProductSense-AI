@@ -29,14 +29,14 @@ def load_resources(data_path, tfidf_path, use_dense):
     encoder, embedding, warning = None, None, None
     if use_dense:
         try:
-            encoder = load_encoder(ENCODER if ENCODER.is_dir() else None)
-            if DENSE.exists():
-                cached = np.load(DENSE, allow_pickle=False)
+            with np.load(DENSE, allow_pickle=False) as cached:
                 keys = [stable_id(r.pair_id, r.lang, r.answer) for r in frame.itertuples()]
-                if cached["keys"].tolist() == keys:
-                    embedding = cached["embeddings"]
+                if cached["keys"].tolist() != keys:
+                    raise ValueError("Answer embedding row identifiers differ from the dataset")
+                embedding = cached["embeddings"]
+            encoder = load_encoder(ENCODER if ENCODER.is_dir() else None)
         except Exception as exc:
-            encoder = None
+            encoder, embedding = None, None
             warning = f"Dense model unavailable; using lexical retrieval. ({type(exc).__name__})"
     engine = AnswerRetriever(frame, tfidf, encoder, embedding)
     classifier = None
@@ -58,8 +58,11 @@ if not DATA.exists() or not TFIDF.exists():
     st.stop()
 
 with st.sidebar:
-    use_dense = st.checkbox("Load multilingual dense retrieval", value=DENSE.exists() and ENCODER.is_dir())
+    use_dense = st.checkbox("Load multilingual dense retrieval", value=DENSE.exists() and ENCODER.is_dir(),
+                            disabled=not DENSE.exists())
     st.caption("E5 uses a local model or downloads it once if not already available. No external LLM API.")
+    if not DENSE.exists():
+        st.caption("The full experiment export is needed to enable dense retrieval.")
 
 frame, engine, classifier, warning = load_resources(str(DATA), str(TFIDF), use_dense)
 if warning:

@@ -7,9 +7,9 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "RUNBOOK.md", "app.py",
+SOURCES = ["requirements.txt", "README.md", "DATA_SOURCES.md", "DATASET_MANIFEST.md", "EXPERIMENT_RESULTS.md", "RUNBOOK.md", "app.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "productsense").glob("*.py"))],
-           "scripts/download_data.py", "scripts/audit_bilingual.py",
+           "scripts/download_data.py", "scripts/audit_bilingual.py", "scripts/assemble_archive.py", "scripts/test_local_demo.py",
            *[str(p.relative_to(ROOT)) for p in sorted((ROOT / "tests").glob("test_*.py"))]]
 
 def md(text):
@@ -118,6 +118,19 @@ with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as z:
             if path.is_file() and path.name != '.gitkeep':
                 z.write(path, arcname=str(path))
 print('Private output archive:', archive.resolve())"""),
+        code("""# Smaller lexical-only demo for a laptop; no need to wait for mBERT weights.
+root = Path('artifacts')
+selected = json.load(open(root/'classification/classical_metrics.json'))['selected_on_validation']
+paths = [root/'classification/classical_metrics.json', root/'classification'/f'{selected}.joblib',
+         root/'bert/bert_metrics.json', root/'retrieval/retrieval_metrics.json',
+         root/'retrieval/tfidf.joblib', *list((root/'reports').glob('*'))]
+with zipfile.ZipFile('productsense-lexical-demo.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
+    for path in paths:
+        if path.is_file():
+            z.write(path, str(path))
+print('Compact private demo archive: productsense-lexical-demo.zip')"""),
+        code("""# Optional byte-for-byte backup if the large single-file download stalls.
+run('scripts/assemble_archive.py', 'productsense-private-run.zip', '--split')"""),
         md("In Colab, download productsense-private-run.zip using the Files panel. For academic reproducibility record GPU, dependency versions, cleaned sample counts, translation review and actual results. Do not describe this notebook as executed until all training cells have successfully run."),
     ]
     notebook = {"cells": cells, "metadata": {"colab": {"provenance":[]}, "accelerator": "GPU",

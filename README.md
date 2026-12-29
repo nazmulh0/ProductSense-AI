@@ -29,7 +29,8 @@ labels, not manually labeled arbitrary intents.
 
 See [Data sources](DATA_SOURCES.md). Public repository contains code and docs only;
 raw third-party data, translations, model binaries, credentials and personal reports
-are excluded. No evaluation numbers are asserted before a real run.
+are excluded. See [experiment results](EXPERIMENT_RESULTS.md) for the verified
+Colab run's aggregate metrics, protocol and limitations.
 
 ## Run and evaluate
 
@@ -44,7 +45,10 @@ For evaluation, execute `python -m productsense.reporting` after the models.
 
 ## Current verification
 
-Twelve regression tests pass against a small synthetic **test fixture only**:
+Fourteen regression tests pass against a small synthetic **test fixture only**:
 data normalization, source formats, ASIN split isolation, translation identity,
 classical-model fitting, sparse and hybrid ranking, and fallback handling.
-This is implementation verification, not a benchmark on Amazon-PQA.
+This is implementation verification, not a benchmark on Amazon-PQA. The separate
+completed Colab experiment evaluates 2,613 held-out classification questions
+and 2,000 answer-retrieval queries. An additional checkpoint smoke test confirmed
+English and Bengali inference from the saved models.
