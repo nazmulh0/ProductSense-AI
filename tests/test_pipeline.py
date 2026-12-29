@@ -40,6 +40,19 @@ class TestData(unittest.TestCase):
         self.assertEqual(out[0]["qid"], out[1]["qid"])
         self.assertNotEqual(out[0]["pair_id"], out[1]["pair_id"])
 
+    def test_official_amazon_schema(self):
+        # Constructed fixture with field names and labels verified in downloaded JSONL.
+        row = {"asin": "TESTASIN", "question_id": "test-id", "question_text": "Does it work?",
+               "question_type": "yes-no", "answer_aggregated": "neutral",
+               "answers": [{"answer_text": "Yes, it works."}, {"answer_text": "Not for me."}]}
+        out = normalize(row, "monitors")
+        self.assertEqual(len(out), 2)
+        self.assertEqual(out[0]["source_question_id"], "test-id")
+        self.assertEqual(out[0]["question_type"], "yes_no")
+        self.assertEqual(out[0]["answer_polarity"], "neutral")
+        row.update(question_type="WH", answer_aggregated="N/A")
+        self.assertEqual(normalize(row, "monitors")[0]["question_type"], "open_ended")
+
     def test_jsonl_and_array(self):
         rows = [{"question_text": "x", "asin_id": "A"}]
         with tempfile.TemporaryDirectory() as d:

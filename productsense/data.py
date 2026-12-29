@@ -89,9 +89,9 @@ def read_records(path):
 
 def question_type(value):
     value = clean(value).lower()
-    if value in {"1", "1.0", "yes", "true", "y", "yes/no", "yes_no"}:
+    if value in {"1", "1.0", "yes", "true", "y", "yes/no", "yes-no", "yes_no"}:
         return "yes_no"
-    if value in {"0", "0.0", "no", "false", "n", "open-ended", "open_ended"}:
+    if value in {"0", "0.0", "no", "false", "n", "open-ended", "open_ended", "wh"}:
         return "open_ended"
     return None
 
@@ -102,7 +102,7 @@ def normalize(raw, category):
         return []
     asin = clean(raw.get("asin_id") or raw.get("asin")).upper()
     q = clean(raw.get("question_text") or raw.get("question"))
-    a_field = raw.get("answer_text", raw.get("answer"))
+    a_field = raw.get("answers") or raw.get("answer_text") or raw.get("answer")
     if not asin or not q or not a_field:
         return []
     qid = clean(raw.get("question_id")) or stable_id(asin, q.casefold())
@@ -123,8 +123,8 @@ def normalize(raw, category):
             "item_name": clean(raw.get("item_name")) or asin,
             "brand": clean(raw.get("brand_name")),
             "question": q, "answer": answer, "lang": "en",
-            "question_type": question_type(raw.get("is_yes-no_question", raw.get("questionType"))),
-            "answer_polarity": clean(raw.get("yes-no_answer", raw.get("answerType"))),
+            "question_type": question_type(raw.get("question_type", raw.get("is_yes-no_question", raw.get("questionType")))),
+            "answer_polarity": clean(raw.get("answer_aggregated", raw.get("yes-no_answer", raw.get("answerType")))),
             "translation_origin": "original", "translation_status": "original",
         })
     return output

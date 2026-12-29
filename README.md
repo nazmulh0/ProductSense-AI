@@ -44,7 +44,7 @@ For evaluation, execute `python -m productsense.reporting` after the models.
 
 ## Current verification
 
-Nine regression tests pass against a small synthetic **test fixture only**:
+Ten regression tests pass against a small synthetic **test fixture only**:
 data normalization, source formats, ASIN split isolation, translation identity,
 classical-model fitting, sparse and hybrid ranking, and fallback handling.
 This is implementation verification, not a benchmark on Amazon-PQA.

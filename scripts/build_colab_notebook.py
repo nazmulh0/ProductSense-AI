@@ -37,7 +37,11 @@ with zipfile.ZipFile(io.BytesIO(base64.b64decode(source))) as archive:
 os.chdir(workdir)
 print('Working directory:', workdir)
 def run(*args):
-    subprocess.run([sys.executable, *args], check=True)"""
+    process = subprocess.Popen([sys.executable, '-u', *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in process.stdout:
+        print(line, end='', flush=True)
+    if process.wait():
+        raise subprocess.CalledProcessError(process.returncode, process.args)"""
     cells = [
         md("""# ProductSense AI
 ## Bilingual Electronics Product Question Answering using Classical ML and BERT
