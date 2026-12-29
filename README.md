@@ -3,7 +3,7 @@
 **Intelligent bilingual question answering for e-commerce electronics**
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Demo-FF4B4B?logo=streamlit&logoColor=white)](demo/app.py)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Live%20Demo-FF4B4B?logo=streamlit&logoColor=white)](https://psense-ai.streamlit.app/)
 [![Tests](https://github.com/nazmulh0/ProductSense-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/nazmulh0/ProductSense-AI/actions/workflows/ci.yml)
 [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nazmulh0/ProductSense-AI/blob/main/notebooks/ProductSense_AI_Colab.ipynb)
 
@@ -19,7 +19,11 @@ The completed experiment used a Google Colab Tesla T4 GPU. The original English-
 
 ### Try ProductSense AI
 
-The [public Streamlit demo](demo/app.py) runs on a CPU with a fully original bilingual sample catalogue: eight fictional products, 96 question-answer language rows, a lightweight Linear SVM and TF-IDF/BM25 retrieval. It presents the **actual measured research metrics** separately. The restricted research dataset and private mBERT checkpoint are not bundled into this public application.
+**[Open the live Streamlit application →](https://psense-ai.streamlit.app/)**
+
+The public demo runs on a CPU with a fully original bilingual sample catalogue: eight fictional products, 96 question-answer language rows, a lightweight Linear SVM and TF-IDF/BM25 retrieval. It presents the **actual measured research metrics** separately. The restricted research dataset and private mBERT checkpoint are not bundled into this public application.
+
+Choose a product and answer language, select a suggested question or write your own, then find and save evidence. Advanced model settings remain optional.
 
 ## System architecture
 

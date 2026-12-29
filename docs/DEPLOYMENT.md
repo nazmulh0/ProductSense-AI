@@ -10,6 +10,7 @@ The public deployment uses the original fictional catalogue rather than private 
 | Dependencies | `demo/requirements.txt` |
 | Python | 3.12 (recommended) |
 | API keys / secrets | None |
+| Public URL | [psense-ai.streamlit.app](https://psense-ai.streamlit.app/) |
 
 1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with the GitHub account that administers the repository.
 2. Choose **Create app**, select the GitHub repository and enter the configuration above.
