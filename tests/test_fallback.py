@@ -38,6 +38,16 @@ class TestFallback(unittest.TestCase):
             self.assertEqual(client.chat.completions.create.call_args.kwargs["messages"][1]["content"],"sim card lagbe?")
             client.close.assert_called_once()
 
+    def test_public_semantic_choice_is_scoped(self):
+        def select(query,key,*,public_questions):
+            self.assertTrue(all("sim card" in q.lower() or q in self.frame.question.values for q in public_questions))
+            i=next(i for i,q in enumerate(public_questions) if q=="Do you need a sim card?")
+            return {"match_index":i}
+        out=resolve_question(self.frame,self.model,"B081HR5YX3","bn","sim card chara cholbe?","test",select,public_options=True)
+        self.assertEqual(out["answer"]["asin"],"B081HR5YX3")
+        self.assertEqual(out["answer"]["lang"],"bn")
+        self.assertTrue(out["semantic_selection"])
+
     def test_offline_banglish(self):
         out=resolve_question(self.frame,self.model,"B081HR5YX3","bn","ei watch use korte sim card lagbe?",None)
         self.assertEqual(out["status"],"answer")

@@ -184,7 +184,7 @@ with qa:
                 if not q.strip():
                     st.warning("Enter a question." if lang=="en" else "একটি প্রশ্ন লিখুন।")
                 else:
-                    result=resolve_question(frame,transformer(),asin,lang,q,get_api_key())
+                    result=resolve_question(frame,transformer(),asin,lang,q,get_api_key(),public_options=mode=="Real educational excerpt")
                     if result["status"] == "price_unavailable":
                         st.info("Reliable price data is not available in this dataset." if lang=="en" else "এই dataset-এ নির্ভরযোগ্য দামের তথ্য পাওয়া যায়নি।")
                     elif result["status"] != "answer":
@@ -197,7 +197,7 @@ with qa:
                             st.write(answer["question"])
                             st.caption(f"ASIN: {answer['asin']} · Pair: {answer['pair_id']} · Question cosine score: {answer['score']:.3f}")
                             if result.get("assisted"):
-                                st.caption("AI-assisted query normalization; answer retrieved with trained TF-IDF.")
+                                st.caption("AI-assisted query matching; answer retrieved from the selected dataset evidence.")
                             if lang=="bn":
                                 original=frame[frame.pair_id.eq(answer["pair_id"]) & frame.lang.eq("en")]
                                 if not original.empty:
@@ -211,7 +211,7 @@ with qa:
 with method:
     st.subheader("Research pipeline")
     st.markdown("**1. Prepare data** — clean Amazon-PQA and split by product identifier to prevent product leakage.\n\n**2. Bilingual augmentation** — translate the English-side pairs with NLLB-200; audit alignment and translation quality.\n\n**3. Train classifiers** — Naive Bayes, Logistic Regression, Linear SVM and fine-tuned multilingual BERT.\n\n**4. Compare retrieval** — TF-IDF cosine, BM25, multilingual E5 and BM25 + E5.\n\n**5. Evaluate** — classification on held-out products and retrieval on held-out questions.")
-    st.write("The public Q&A uses a reviewed short real-data excerpt and the actual trained TF-IDF transformer. An optional Groq-assisted query normalization step rewrites low-similarity or Banglish questions without sending customer records or generating product facts. Price is unavailable because the prepared dataset contains no price field. Research results are unchanged and were not computed using this fallback.")
+    st.write("The public Q&A uses a reviewed short real-data excerpt and the actual trained TF-IDF transformer. An optional Groq-assisted step rewrites low-similarity or Banglish questions and can select from the already-public excerpt questions. It does not send private customer records or generate product facts. Price is unavailable because the prepared dataset contains no price field. Research results are unchanged and were not computed using this fallback.")
     st.link_button("Data sources, license & citation","https://github.com/nazmulh0/ProductSense-AI/blob/main/demo/DATA_NOTICE.md")
     st.link_button("Colab training notebook","https://colab.research.google.com/github/nazmulh0/ProductSense-AI/blob/main/notebooks/ProductSense_AI_Colab.ipynb")
 
